@@ -30,35 +30,37 @@ const hashCode = (str) => {
   return hash;
 };
 
-// ─── Puzzle generator ───────────────────────────────────────────
-// Positions are % coordinates matching elements in the background image:
-//   Gauges: 4 gauges in a 2x2 grid on the left wall (~20-35% x, ~35-55% y)
-//   Barrels: 6 barrels in the lower area (~20-55% x, ~65-85% y)
-//   Junctions: 5 valve wheels along the ceiling pipes (~15-80% x, ~8-22% y)
+// ─── Hotspot positions — % of image dimensions ─────────────────
+// These are mapped to the actual elements visible in biowaste-bg.png
+// Since hotspots are children of the image wrapper (position: relative),
+// the % is relative to the IMAGE, not the viewport.
+// This means they scale perfectly on any screen size.
+
 const GAUGE_POSITIONS = [
-  { x: 22, y: 40, size: 36 },  // top-left gauge
-  { x: 34, y: 40, size: 36 },  // top-right gauge
-  { x: 22, y: 52, size: 36 },  // bottom-left gauge
-  { x: 34, y: 52, size: 36 },  // bottom-right gauge
+  { x: 24.5, y: 36.5, w: 7, h: 7 },   // top-left gauge
+  { x: 32.5, y: 36, w: 7.5, h: 7.5 },  // top-right gauge
+  { x: 24, y: 46, w: 7, h: 7 },         // bottom-left gauge
+  { x: 32, y: 45.5, w: 7.5, h: 7.5 },  // bottom-right gauge
 ];
 
 const BARREL_POSITIONS = [
-  { x: 22, y: 68, size: 32 },  // row1 left
-  { x: 32, y: 68, size: 32 },  // row1 center
-  { x: 42, y: 68, size: 32 },  // row1 right
-  { x: 22, y: 80, size: 32 },  // row2 left
-  { x: 32, y: 80, size: 32 },  // row2 center
-  { x: 42, y: 80, size: 32 },  // row2 right
+  { x: 20, y: 72, w: 8, h: 9 },     // front-left barrel
+  { x: 29, y: 70, w: 8, h: 9 },     // front-center barrel
+  { x: 38, y: 68, w: 7, h: 9 },     // front-right barrel
+  { x: 24, y: 61, w: 7, h: 8 },     // back-left barrel
+  { x: 32, y: 59, w: 7, h: 8 },     // back-center barrel
+  { x: 40, y: 57, w: 7, h: 8 },     // back-right barrel
 ];
 
 const JUNCTION_POSITIONS = [
-  { x: 18, y: 12, size: 34 },  // far left pipe
-  { x: 35, y: 10, size: 34 },  // left-center pipe
-  { x: 50, y: 14, size: 34 },  // center pipe
-  { x: 65, y: 11, size: 34 },  // right-center pipe
-  { x: 80, y: 15, size: 34 },  // far right pipe
+  { x: 13, y: 7, w: 7, h: 7 },      // far-left valve wheel
+  { x: 35, y: 5, w: 8, h: 7 },      // left-center valve
+  { x: 52, y: 6, w: 8, h: 7 },      // center valve
+  { x: 64, y: 14, w: 8, h: 8 },     // right-center valve
+  { x: 82, y: 7, w: 7, h: 7 },      // far-right valve
 ];
 
+// ─── Puzzle generator ───────────────────────────────────────────
 const generatePuzzle = (roomCode) => {
   const seed = hashCode(roomCode);
 
@@ -113,27 +115,22 @@ const BioWaste = ({ onBack, user, setUser }) => {
   const [solved, setSolved] = useState(false);
   const [showCorruption, setShowCorruption] = useState(false);
 
-  // Voting state
   const [humans, setHumans] = useState([]);
   const [myVote, setMyVote] = useState(null);
   const [voteStatus, setVoteStatus] = useState(null);
   const [voteSubmitting, setVoteSubmitting] = useState(false);
 
-  // Long-press detection
   const longPressRef = useRef(null);
-
   const socketRef = useRef(null);
 
-  // Cryptic intro — no mention of "long press" or "hold"
+  // Cryptic intro — hints at persistence but never says "long press"
   const introText = 'BIO-WASTE PROCESSING — INCINERATOR CONTROL\n\nEmergency incinerators are primed for mass-burn.\nThe ARC-7 inhibitor must not be cleansed.\n\nThe facility remembers those who persist.\nSome systems only yield under sustained pressure.\nInspect. Observe. The code is in the walls.';
   const { displayed, done: twDone, hidden: twHidden } = useTypewriter(introText, 22);
 
-  // Initialize puzzle
   useEffect(() => {
     if (user?.roomCode) setPuzzle(generatePuzzle(user.roomCode));
   }, [user?.roomCode]);
 
-  // Socket
   useEffect(() => {
     const socket = io(API_BASE_URL);
     socketRef.current = socket;
@@ -174,10 +171,9 @@ const BioWaste = ({ onBack, user, setUser }) => {
     } catch (e) { console.error('Failed to fetch vote status', e); }
   };
 
-  // Long-press on the background to open terminal
+  // Long-press on the room background (not on hotspots)
   const startLongPress = useCallback((e) => {
     if (solved || showCodeModal || showCorruption) return;
-    // Don't trigger on hotspots — they handle their own taps
     if (e.target.closest('.bw-hotspot') || e.target.closest('.bw-back-btn') || e.target.closest('.bw-code-panel')) return;
 
     longPressRef.current = setTimeout(() => {
@@ -194,12 +190,10 @@ const BioWaste = ({ onBack, user, setUser }) => {
     }
   }, []);
 
-  // Hotspot tap handlers
   const handleGaugeTap = (idx) => setRevealedGauges(prev => new Set([...prev, idx]));
   const handleBarrelTap = (idx) => setRevealedBarrels(prev => new Set([...prev, idx]));
   const handleJunctionTap = (idx) => setRevealedJunctions(prev => new Set([...prev, idx]));
 
-  // Code submission
   const handleCodeSubmit = async () => {
     if (!puzzle || submitting) return;
     if (codeInput.length !== 6) {
@@ -246,7 +240,6 @@ const BioWaste = ({ onBack, user, setUser }) => {
     }
   };
 
-  // Voting
   const handleVote = async (targetId) => {
     if (voteSubmitting) return;
     setVoteSubmitting(true);
@@ -287,14 +280,6 @@ const BioWaste = ({ onBack, user, setUser }) => {
       onTouchEnd={cancelLongPress}
       onTouchCancel={cancelLongPress}
     >
-      {/* Background image — the actual facility room */}
-      <img
-        src="/biowaste-bg.png"
-        alt=""
-        className="bw-room-img"
-        draggable={false}
-      />
-
       <div className="bw-scanlines" />
       <div className="bw-vignette" />
 
@@ -304,77 +289,79 @@ const BioWaste = ({ onBack, user, setUser }) => {
         <span className="bw-title">BIO-WASTE PROC.</span>
       </div>
 
-      {/* Typewriter — cryptic, no hints about long-press */}
+      {/* Typewriter */}
       <div className={`bw-typewriter ${twHidden ? 'hidden' : ''}`}>
         <pre className="bw-tw-text">{displayed}{!twDone && <span className="bw-tw-cur">█</span>}</pre>
       </div>
 
-      {/* ── HOTSPOT LAYER — invisible taps over the image ── */}
+      {/* ── SCROLLABLE ROOM: Image + embedded hotspots ── */}
       {!solved && !showCorruption && (
-        <div className="bw-hotspot-layer">
-          {/* Gauge hotspots */}
-          {GAUGE_POSITIONS.map((pos, idx) => (
-            <div
-              key={`g-${idx}`}
-              className={`bw-hotspot ${idx === puzzle.correctGauge ? 'gauge-clue' : ''}`}
-              style={{
-                left: `${pos.x}%`, top: `${pos.y}%`,
-                width: `${pos.size}px`, height: `${pos.size}px`,
-                transform: 'translate(-50%, -50%)'
-              }}
-              onClick={(e) => { e.stopPropagation(); handleGaugeTap(idx); }}
-              onTouchStart={(e) => e.stopPropagation()}
-              onMouseDown={(e) => e.stopPropagation()}
-            >
-              {revealedGauges.has(idx) && (
-                <div className="bw-hotspot-tag">SN: {puzzle.gaugeSerials[idx]}</div>
-              )}
-            </div>
-          ))}
+        <div className="bw-room-scroll">
+          <div className="bw-room-wrapper">
+            {/* The facility image */}
+            <img src="/biowaste-bg.png" alt="" draggable={false} />
 
-          {/* Barrel hotspots */}
-          {BARREL_POSITIONS.map((pos, idx) => (
-            <div
-              key={`b-${idx}`}
-              className={`bw-hotspot ${idx === puzzle.correctBarrel ? 'barrel-clue' : ''}`}
-              style={{
-                left: `${pos.x}%`, top: `${pos.y}%`,
-                width: `${pos.size}px`, height: `${pos.size}px`,
-                transform: 'translate(-50%, -50%)'
-              }}
-              onClick={(e) => { e.stopPropagation(); handleBarrelTap(idx); }}
-              onTouchStart={(e) => e.stopPropagation()}
-              onMouseDown={(e) => e.stopPropagation()}
-            >
-              {revealedBarrels.has(idx) && (
-                <div className="bw-hotspot-tag">BT: {puzzle.barrelBatches[idx]}</div>
-              )}
-            </div>
-          ))}
+            {/* Gauge hotspots — positioned relative to image */}
+            {GAUGE_POSITIONS.map((pos, idx) => (
+              <div
+                key={`g-${idx}`}
+                className={`bw-hotspot ${idx === puzzle.correctGauge ? 'gauge-clue' : ''}`}
+                style={{
+                  left: `${pos.x}%`, top: `${pos.y}%`,
+                  width: `${pos.w}%`, height: `${pos.h}%`,
+                }}
+                onClick={(e) => { e.stopPropagation(); handleGaugeTap(idx); }}
+                onTouchStart={(e) => e.stopPropagation()}
+                onMouseDown={(e) => e.stopPropagation()}
+              >
+                {revealedGauges.has(idx) && (
+                  <div className="bw-hotspot-tag">SN: {puzzle.gaugeSerials[idx]}</div>
+                )}
+              </div>
+            ))}
 
-          {/* Junction hotspots */}
-          {JUNCTION_POSITIONS.map((pos, idx) => (
-            <div
-              key={`j-${idx}`}
-              className={`bw-hotspot ${idx === puzzle.correctJunction ? 'junction-clue' : ''}`}
-              style={{
-                left: `${pos.x}%`, top: `${pos.y}%`,
-                width: `${pos.size}px`, height: `${pos.size}px`,
-                transform: 'translate(-50%, -50%)'
-              }}
-              onClick={(e) => { e.stopPropagation(); handleJunctionTap(idx); }}
-              onTouchStart={(e) => e.stopPropagation()}
-              onMouseDown={(e) => e.stopPropagation()}
-            >
-              {revealedJunctions.has(idx) && (
-                <div className="bw-hotspot-tag">V-{puzzle.junctionValves[idx]}</div>
-              )}
-            </div>
-          ))}
+            {/* Barrel hotspots */}
+            {BARREL_POSITIONS.map((pos, idx) => (
+              <div
+                key={`b-${idx}`}
+                className={`bw-hotspot ${idx === puzzle.correctBarrel ? 'barrel-clue' : ''}`}
+                style={{
+                  left: `${pos.x}%`, top: `${pos.y}%`,
+                  width: `${pos.w}%`, height: `${pos.h}%`,
+                }}
+                onClick={(e) => { e.stopPropagation(); handleBarrelTap(idx); }}
+                onTouchStart={(e) => e.stopPropagation()}
+                onMouseDown={(e) => e.stopPropagation()}
+              >
+                {revealedBarrels.has(idx) && (
+                  <div className="bw-hotspot-tag">BT: {puzzle.barrelBatches[idx]}</div>
+                )}
+              </div>
+            ))}
+
+            {/* Junction hotspots */}
+            {JUNCTION_POSITIONS.map((pos, idx) => (
+              <div
+                key={`j-${idx}`}
+                className={`bw-hotspot ${idx === puzzle.correctJunction ? 'junction-clue' : ''}`}
+                style={{
+                  left: `${pos.x}%`, top: `${pos.y}%`,
+                  width: `${pos.w}%`, height: `${pos.h}%`,
+                }}
+                onClick={(e) => { e.stopPropagation(); handleJunctionTap(idx); }}
+                onTouchStart={(e) => e.stopPropagation()}
+                onMouseDown={(e) => e.stopPropagation()}
+              >
+                {revealedJunctions.has(idx) && (
+                  <div className="bw-hotspot-tag">V-{puzzle.junctionValves[idx]}</div>
+                )}
+              </div>
+            ))}
+          </div>
         </div>
       )}
 
-      {/* Discovered clues — minimal, at bottom */}
+      {/* Discovered clues — minimal */}
       {!solved && !showCorruption && (
         <div className="bw-clues-bar">
           <div className={`bw-clue-chip ${foundGauge ? 'found' : ''}`}>
@@ -410,16 +397,12 @@ const BioWaste = ({ onBack, user, setUser }) => {
               autoFocus
             />
             <div className="bw-code-btns">
-              <button className="bw-code-cancel" onClick={() => setShowCodeModal(false)}>
-                CANCEL
-              </button>
+              <button className="bw-code-cancel" onClick={() => setShowCodeModal(false)}>CANCEL</button>
               <button
                 className="bw-code-submit"
                 onClick={handleCodeSubmit}
                 disabled={submitting || codeInput.length !== 6}
-              >
-                ☣ OVERRIDE
-              </button>
+              >☣ OVERRIDE</button>
             </div>
             {codeError && <div className="bw-code-error">{codeError}</div>}
           </div>

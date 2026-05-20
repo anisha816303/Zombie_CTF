@@ -1,7 +1,7 @@
 /* ============================================
    BIO-WASTE PROCESSING FACILITY
-   Image-based room with invisible hotspots
-   Mobile-first, grungy industrial
+   Hotspots embedded relative to image, not viewport
+   Mobile-first, scrollable room
    ============================================ */
 
 /* ─── Base Container ─── */
@@ -18,16 +18,30 @@
   -webkit-touch-callout: none;
 }
 
-/* ─── Facility Background ─── */
-.bw-room-img {
+/* ─── Scrollable Room ─── */
+.bw-room-scroll {
   position: fixed;
-  top: 0; left: 0;
-  width: 100vw; height: 100vh;
-  object-fit: cover;
-  object-position: center;
-  z-index: 1;
+  top: 36px; bottom: 0;
+  left: 0; right: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  z-index: 2;
+}
+
+/* ─── Image Wrapper: relative container for hotspots ─── */
+.bw-room-wrapper {
+  position: relative;
+  width: 100%;
+  /* Image determines the height */
+}
+
+.bw-room-wrapper img {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: brightness(0.65) contrast(1.1);
   pointer-events: none;
-  filter: brightness(0.7) contrast(1.1);
 }
 
 /* ─── Scanline overlay ─── */
@@ -35,16 +49,16 @@
   position: fixed;
   top: 0; left: 0; right: 0; bottom: 0;
   background:
-    repeating-linear-gradient(0deg, transparent, transparent 3px, rgba(0, 0, 0, 0.06) 3px, rgba(0, 0, 0, 0.06) 6px);
+    repeating-linear-gradient(0deg, transparent, transparent 3px, rgba(0, 0, 0, 0.05) 3px, rgba(0, 0, 0, 0.05) 6px);
   pointer-events: none;
   z-index: 50;
 }
 
-/* ─── Ambient vignette ─── */
+/* ─── Vignette ─── */
 .bw-vignette {
   position: fixed;
   top: 0; left: 0; right: 0; bottom: 0;
-  background: radial-gradient(ellipse at center, transparent 40%, rgba(0,0,0,0.6) 100%);
+  background: radial-gradient(ellipse at center, transparent 40%, rgba(0,0,0,0.55) 100%);
   pointer-events: none;
   z-index: 3;
 }
@@ -58,9 +72,11 @@
   justify-content: space-between;
   align-items: center;
   padding: 6px 10px;
-  background: rgba(5, 5, 3, 0.75);
+  background: rgba(5, 5, 3, 0.85);
   border-bottom: 1px solid rgba(180, 140, 30, 0.1);
   backdrop-filter: blur(8px);
+  height: 36px;
+  box-sizing: border-box;
 }
 
 .bw-back-btn {
@@ -69,7 +85,7 @@
   color: #8a7a30;
   font-family: inherit;
   font-size: 0.55rem;
-  padding: 5px 8px;
+  padding: 4px 8px;
   cursor: pointer;
   letter-spacing: 1px;
 }
@@ -83,10 +99,10 @@
 /* ─── Typewriter Intro ─── */
 .bw-typewriter {
   position: fixed;
-  top: 40px;
+  top: 42px;
   left: 8px; right: 8px;
   z-index: 56;
-  background: rgba(8, 6, 2, 0.92);
+  background: rgba(8, 6, 2, 0.94);
   border: 1px solid rgba(180, 140, 30, 0.15);
   border-left: 3px solid #8a6a10;
   padding: 10px 12px;
@@ -126,52 +142,66 @@
 }
 
 /* ─────────────────────────────────────────────
-   HOTSPOTS — Invisible tap targets over image
-   Positioned with % to scale across screens
+   HOTSPOTS — Positioned INSIDE the image wrapper
+   % values are relative to image dimensions
+   so they scale perfectly on any screen size
    ───────────────────────────────────────────── */
-.bw-hotspot-layer {
-  position: fixed;
-  top: 0; left: 0;
-  width: 100vw; height: 100vh;
-  z-index: 4;
-}
-
 .bw-hotspot {
   position: absolute;
   border-radius: 50%;
   cursor: pointer;
   transition: all 0.3s ease;
-  /* Invisible by default */
   background: transparent;
   border: 2px solid transparent;
+  z-index: 4;
 }
 
-/* Subtle ring on tap feedback */
 .bw-hotspot:active {
-  background: rgba(180, 140, 30, 0.08);
-  border-color: rgba(180, 140, 30, 0.15);
+  background: rgba(180, 140, 30, 0.1);
+  border-color: rgba(180, 140, 30, 0.2);
 }
 
-/* The "clue" hotspot — extremely subtle pulsing glow */
-.bw-hotspot.is-clue {
-  animation: hotspot-hint 4s ease-in-out infinite;
+/* Clue animations — extremely subtle */
+.bw-hotspot.gauge-clue {
+  animation: gauge-ring-twitch 2.5s ease-in-out infinite;
 }
 
-@keyframes hotspot-hint {
+@keyframes gauge-ring-twitch {
+  0%, 100% { border-color: transparent; }
+  25% { border-color: rgba(180, 140, 30, 0.08); }
+  30% { border-color: transparent; }
+  55% { border-color: rgba(180, 140, 30, 0.1); }
+  60% { border-color: transparent; }
+}
+
+.bw-hotspot.barrel-clue {
+  animation: barrel-glow 3.5s ease-in-out infinite;
+}
+
+@keyframes barrel-glow {
+  0%, 100% { background: transparent; }
+  50% { background: rgba(100, 180, 40, 0.05); }
+}
+
+.bw-hotspot.junction-clue {
+  animation: junction-ring 3s ease-in-out infinite;
+}
+
+@keyframes junction-ring {
   0%, 100% { box-shadow: none; }
-  50% { box-shadow: 0 0 15px 3px rgba(180, 140, 30, 0.08); }
+  50% { box-shadow: 0 0 12px 4px rgba(180, 140, 30, 0.08); }
 }
 
-/* Once revealed, show a small info tag */
+/* Revealed tag — positioned below the hotspot */
 .bw-hotspot-tag {
   position: absolute;
-  bottom: -22px;
+  top: 105%;
   left: 50%;
   transform: translateX(-50%);
   font-size: 0.5rem;
   letter-spacing: 1px;
   color: #c4a84a;
-  background: rgba(5, 5, 2, 0.9);
+  background: rgba(5, 5, 2, 0.92);
   padding: 2px 8px;
   border-radius: 3px;
   border: 1px solid rgba(180, 140, 30, 0.3);
@@ -186,43 +216,10 @@
   100% { opacity: 1; transform: translateX(-50%) scale(1); }
 }
 
-/* Gauge-specific twitch ring for the clue gauge */
-.bw-hotspot.gauge-clue {
-  animation: gauge-ring-twitch 2.5s ease-in-out infinite;
-}
-
-@keyframes gauge-ring-twitch {
-  0%, 100% { border-color: transparent; }
-  25% { border-color: rgba(180, 140, 30, 0.06); }
-  30% { border-color: transparent; }
-  55% { border-color: rgba(180, 140, 30, 0.08); }
-  60% { border-color: transparent; }
-}
-
-/* Barrel-specific subtle hue for the clue barrel */
-.bw-hotspot.barrel-clue {
-  animation: barrel-glow 3.5s ease-in-out infinite;
-}
-
-@keyframes barrel-glow {
-  0%, 100% { background: transparent; }
-  50% { background: rgba(100, 180, 40, 0.04); }
-}
-
-/* Junction-specific pulse for the clue junction */
-.bw-hotspot.junction-clue {
-  animation: junction-ring 3s ease-in-out infinite;
-}
-
-@keyframes junction-ring {
-  0%, 100% { box-shadow: none; }
-  50% { box-shadow: 0 0 12px 4px rgba(180, 140, 30, 0.07); }
-}
-
-/* ─── Discovered clues bar (bottom) ─── */
+/* ─── Clues bar ─── */
 .bw-clues-bar {
   position: fixed;
-  bottom: 12px;
+  bottom: 10px;
   left: 8px; right: 8px;
   z-index: 30;
   display: flex;
@@ -236,7 +233,7 @@
   padding: 4px 8px;
   border-radius: 3px;
   border: 1px solid rgba(60, 50, 15, 0.4);
-  background: rgba(5, 5, 2, 0.8);
+  background: rgba(5, 5, 2, 0.85);
   color: rgba(100, 80, 30, 0.5);
   backdrop-filter: blur(6px);
 }
@@ -244,7 +241,7 @@
 .bw-clue-chip.found {
   color: #c4a84a;
   border-color: rgba(180, 140, 30, 0.4);
-  background: rgba(10, 8, 3, 0.9);
+  background: rgba(10, 8, 3, 0.92);
   text-shadow: 0 0 4px rgba(180, 140, 30, 0.3);
 }
 
