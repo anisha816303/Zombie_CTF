@@ -1,74 +1,98 @@
 /* ============================================
    BIO-WASTE PROCESSING FACILITY
-   Grungy industrial, mobile-first
+   Image-based room with invisible hotspots
+   Mobile-first, grungy industrial
    ============================================ */
 
+/* ─── Base Container ─── */
 .biowaste-container {
   position: fixed;
   top: 0; left: 0;
   width: 100vw; height: 100vh;
-  background: linear-gradient(160deg, #0a0d06 0%, #101208 40%, #0d0f0a 100%);
+  background: #060804;
   color: #c4a84a;
   font-family: 'Share Tech Mono', monospace;
   overflow: hidden;
   user-select: none;
   -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
-/* ─── Scanlines ─── */
+/* ─── Facility Background ─── */
+.bw-room-img {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100vw; height: 100vh;
+  object-fit: cover;
+  object-position: center;
+  z-index: 1;
+  pointer-events: none;
+  filter: brightness(0.7) contrast(1.1);
+}
+
+/* ─── Scanline overlay ─── */
 .bw-scanlines {
   position: fixed;
   top: 0; left: 0; right: 0; bottom: 0;
   background:
-    repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(180, 140, 30, 0.015) 2px, rgba(180, 140, 30, 0.015) 4px);
+    repeating-linear-gradient(0deg, transparent, transparent 3px, rgba(0, 0, 0, 0.06) 3px, rgba(0, 0, 0, 0.06) 6px);
   pointer-events: none;
   z-index: 50;
+}
+
+/* ─── Ambient vignette ─── */
+.bw-vignette {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: radial-gradient(ellipse at center, transparent 40%, rgba(0,0,0,0.6) 100%);
+  pointer-events: none;
+  z-index: 3;
 }
 
 /* ─── Header ─── */
 .bw-header {
   position: fixed;
   top: 0; left: 0; right: 0;
-  z-index: 40;
+  z-index: 55;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 8px 12px;
-  background: rgba(10, 12, 6, 0.9);
-  border-bottom: 1px solid rgba(180, 140, 30, 0.15);
-  backdrop-filter: blur(6px);
+  padding: 6px 10px;
+  background: rgba(5, 5, 3, 0.75);
+  border-bottom: 1px solid rgba(180, 140, 30, 0.1);
+  backdrop-filter: blur(8px);
 }
 
 .bw-back-btn {
   background: none;
-  border: 1px solid rgba(180, 140, 30, 0.3);
+  border: 1px solid rgba(180, 140, 30, 0.25);
   color: #8a7a30;
   font-family: inherit;
-  font-size: 0.6rem;
-  padding: 6px 10px;
+  font-size: 0.55rem;
+  padding: 5px 8px;
   cursor: pointer;
   letter-spacing: 1px;
 }
 
 .bw-title {
-  font-size: 0.55rem;
+  font-size: 0.5rem;
   letter-spacing: 2px;
-  color: rgba(180, 140, 30, 0.5);
+  color: rgba(180, 140, 30, 0.4);
 }
 
 /* ─── Typewriter Intro ─── */
 .bw-typewriter {
   position: fixed;
-  top: 50px;
-  left: 10px; right: 10px;
-  z-index: 35;
-  background: rgba(15, 10, 0, 0.92);
-  border: 1px solid rgba(180, 140, 30, 0.2);
-  border-left: 3px solid #b48c1e;
-  padding: 12px 14px;
+  top: 40px;
+  left: 8px; right: 8px;
+  z-index: 56;
+  background: rgba(8, 6, 2, 0.92);
+  border: 1px solid rgba(180, 140, 30, 0.15);
+  border-left: 3px solid #8a6a10;
+  padding: 10px 12px;
   border-radius: 4px;
-  backdrop-filter: blur(8px);
-  transition: opacity 0.8s ease, max-height 0.8s ease, padding 0.8s ease;
+  backdrop-filter: blur(10px);
+  transition: opacity 1s ease, max-height 1s ease, padding 1s ease;
   max-height: 250px;
   overflow: hidden;
 }
@@ -76,19 +100,19 @@
 .bw-typewriter.hidden {
   opacity: 0;
   max-height: 0;
-  padding: 0 14px;
+  padding: 0 12px;
   border: none;
   pointer-events: none;
 }
 
 .bw-tw-text {
-  color: #c4a84a;
-  font-size: 0.65rem;
+  color: #a08830;
+  font-size: 0.6rem;
   line-height: 1.6;
   white-space: pre-wrap;
   margin: 0;
   font-family: inherit;
-  text-shadow: 0 0 4px rgba(180, 140, 30, 0.3);
+  text-shadow: 0 0 3px rgba(180, 140, 30, 0.2);
 }
 
 .bw-tw-cur {
@@ -101,308 +125,127 @@
   50% { opacity: 0; }
 }
 
-/* ─── Facility Room (scrollable area) ─── */
-.bw-facility {
+/* ─────────────────────────────────────────────
+   HOTSPOTS — Invisible tap targets over image
+   Positioned with % to scale across screens
+   ───────────────────────────────────────────── */
+.bw-hotspot-layer {
   position: fixed;
-  top: 42px; bottom: 0;
-  left: 0; right: 0;
-  overflow-y: auto;
-  overflow-x: hidden;
-  padding: 16px 10px 120px;
-  z-index: 5;
-  -webkit-overflow-scrolling: touch;
+  top: 0; left: 0;
+  width: 100vw; height: 100vh;
+  z-index: 4;
 }
 
-/* ─── Section Labels ─── */
-.bw-section-label {
-  font-size: 0.5rem;
-  letter-spacing: 3px;
-  color: rgba(180, 140, 30, 0.35);
-  margin: 20px 0 8px;
-  text-align: center;
-  text-transform: uppercase;
-}
-
-/* ─── Pressure Gauges ─── */
-.bw-gauges {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 10px;
-  padding: 0 4px;
-  margin-bottom: 16px;
-}
-
-.bw-gauge {
-  position: relative;
-  background: rgba(20, 18, 10, 0.8);
-  border: 1px solid rgba(100, 80, 20, 0.25);
-  border-radius: 8px;
-  padding: 14px 10px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
+.bw-hotspot {
+  position: absolute;
+  border-radius: 50%;
   cursor: pointer;
-  transition: all 0.3s;
-  min-height: 90px;
+  transition: all 0.3s ease;
+  /* Invisible by default */
+  background: transparent;
+  border: 2px solid transparent;
 }
 
-.bw-gauge:active {
-  transform: scale(0.97);
-  background: rgba(30, 25, 10, 0.9);
-}
-
-.bw-gauge.is-clue {
+/* Subtle ring on tap feedback */
+.bw-hotspot:active {
+  background: rgba(180, 140, 30, 0.08);
   border-color: rgba(180, 140, 30, 0.15);
 }
 
-.bw-gauge-face {
-  width: 52px;
-  height: 52px;
-  border-radius: 50%;
-  border: 2px solid #3a3520;
-  background: radial-gradient(circle, #1a1810 0%, #0d0c08 100%);
-  position: relative;
-  overflow: hidden;
+/* The "clue" hotspot — extremely subtle pulsing glow */
+.bw-hotspot.is-clue {
+  animation: hotspot-hint 4s ease-in-out infinite;
 }
 
-.bw-gauge-needle {
+@keyframes hotspot-hint {
+  0%, 100% { box-shadow: none; }
+  50% { box-shadow: 0 0 15px 3px rgba(180, 140, 30, 0.08); }
+}
+
+/* Once revealed, show a small info tag */
+.bw-hotspot-tag {
   position: absolute;
-  bottom: 50%;
+  bottom: -22px;
   left: 50%;
-  width: 2px;
-  height: 22px;
-  background: #aa3333;
-  transform-origin: bottom center;
-  transform: translateX(-50%) rotate(-30deg);
-  transition: transform 0.2s;
-  border-radius: 1px 1px 0 0;
-}
-
-.bw-gauge.is-clue .bw-gauge-needle {
-  animation: gauge-twitch 2s ease-in-out infinite;
-}
-
-@keyframes gauge-twitch {
-  0%, 100% { transform: translateX(-50%) rotate(-30deg); }
-  15% { transform: translateX(-50%) rotate(-25deg); }
-  20% { transform: translateX(-50%) rotate(-33deg); }
-  35% { transform: translateX(-50%) rotate(-28deg); }
-  50% { transform: translateX(-50%) rotate(-30deg); }
-  70% { transform: translateX(-50%) rotate(-32deg); }
-  80% { transform: translateX(-50%) rotate(-27deg); }
-}
-
-.bw-gauge-dot {
-  position: absolute;
-  bottom: 48%;
-  left: 50%;
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: #555;
-  transform: translate(-50%, 50%);
-}
-
-.bw-gauge-label {
+  transform: translateX(-50%);
   font-size: 0.5rem;
-  color: #665;
   letter-spacing: 1px;
-}
-
-.bw-gauge-serial {
-  font-size: 0.55rem;
   color: #c4a84a;
-  letter-spacing: 1px;
-  background: rgba(180, 140, 30, 0.08);
-  padding: 3px 8px;
+  background: rgba(5, 5, 2, 0.9);
+  padding: 2px 8px;
   border-radius: 3px;
-  border: 1px solid rgba(180, 140, 30, 0.2);
-  animation: serial-reveal 0.4s ease;
-}
-
-@keyframes serial-reveal {
-  0% { opacity: 0; transform: scale(0.8); }
-  100% { opacity: 1; transform: scale(1); }
-}
-
-/* ─── Barrels ─── */
-.bw-barrels {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-  padding: 0 4px;
-  margin-bottom: 16px;
-}
-
-.bw-barrel {
-  position: relative;
-  background: rgba(15, 20, 10, 0.8);
-  border: 1px solid rgba(60, 80, 30, 0.3);
-  border-radius: 6px;
-  padding: 12px 6px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 5px;
-  cursor: pointer;
-  transition: all 0.3s;
-  min-height: 80px;
-}
-
-.bw-barrel:active {
-  transform: scale(0.96);
-}
-
-.bw-barrel-icon {
-  font-size: 1.6rem;
-  line-height: 1;
-  filter: saturate(0.7);
-  transition: filter 0.3s;
-}
-
-.bw-barrel.is-clue .bw-barrel-icon {
-  filter: saturate(1.2) hue-rotate(15deg);
-}
-
-.bw-barrel-id {
-  font-size: 0.45rem;
-  color: #555;
-  letter-spacing: 1px;
-}
-
-.bw-barrel-batch {
-  font-size: 0.55rem;
-  color: #8bc34a;
-  letter-spacing: 1px;
-  background: rgba(80, 140, 30, 0.1);
-  padding: 3px 8px;
-  border-radius: 3px;
-  border: 1px solid rgba(80, 140, 30, 0.25);
-  animation: serial-reveal 0.4s ease;
-}
-
-/* ─── Pipe Junctions ─── */
-.bw-pipes {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  justify-content: center;
-  padding: 0 4px;
-  margin-bottom: 20px;
-}
-
-.bw-junction {
-  position: relative;
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  background: rgba(25, 22, 15, 0.9);
-  border: 2px solid #2a2518;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: all 0.3s;
-}
-
-.bw-junction:active {
-  transform: scale(0.92);
-}
-
-.bw-junction.is-clue {
-  box-shadow: 0 0 8px rgba(180, 140, 30, 0.1);
-  animation: junction-pulse 3s ease-in-out infinite;
-}
-
-@keyframes junction-pulse {
-  0%, 100% { box-shadow: 0 0 4px rgba(180, 140, 30, 0.05); border-color: #2a2518; }
-  50% { box-shadow: 0 0 12px rgba(180, 140, 30, 0.15); border-color: rgba(180, 140, 30, 0.25); }
-}
-
-.bw-junction-inner {
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: #333020;
-  border: 1px solid #444030;
-}
-
-.bw-junction.is-clue .bw-junction-inner {
-  background: #3a3520;
-}
-
-.bw-junction-valve {
-  position: absolute;
-  bottom: -18px;
-  font-size: 0.5rem;
-  color: #c4a84a;
-  letter-spacing: 1px;
-  background: rgba(10, 10, 5, 0.9);
-  padding: 2px 6px;
-  border-radius: 3px;
-  border: 1px solid rgba(180, 140, 30, 0.2);
+  border: 1px solid rgba(180, 140, 30, 0.3);
   white-space: nowrap;
-  animation: serial-reveal 0.4s ease;
-  z-index: 2;
+  animation: tag-pop 0.3s ease;
+  z-index: 5;
+  pointer-events: none;
 }
 
-.bw-junction-label {
-  position: absolute;
-  bottom: -14px;
-  font-size: 0.4rem;
-  color: #444;
-  letter-spacing: 1px;
+@keyframes tag-pop {
+  0% { opacity: 0; transform: translateX(-50%) scale(0.7); }
+  100% { opacity: 1; transform: translateX(-50%) scale(1); }
 }
 
-/* ─── Discovered clues indicator ─── */
+/* Gauge-specific twitch ring for the clue gauge */
+.bw-hotspot.gauge-clue {
+  animation: gauge-ring-twitch 2.5s ease-in-out infinite;
+}
+
+@keyframes gauge-ring-twitch {
+  0%, 100% { border-color: transparent; }
+  25% { border-color: rgba(180, 140, 30, 0.06); }
+  30% { border-color: transparent; }
+  55% { border-color: rgba(180, 140, 30, 0.08); }
+  60% { border-color: transparent; }
+}
+
+/* Barrel-specific subtle hue for the clue barrel */
+.bw-hotspot.barrel-clue {
+  animation: barrel-glow 3.5s ease-in-out infinite;
+}
+
+@keyframes barrel-glow {
+  0%, 100% { background: transparent; }
+  50% { background: rgba(100, 180, 40, 0.04); }
+}
+
+/* Junction-specific pulse for the clue junction */
+.bw-hotspot.junction-clue {
+  animation: junction-ring 3s ease-in-out infinite;
+}
+
+@keyframes junction-ring {
+  0%, 100% { box-shadow: none; }
+  50% { box-shadow: 0 0 12px 4px rgba(180, 140, 30, 0.07); }
+}
+
+/* ─── Discovered clues bar (bottom) ─── */
 .bw-clues-bar {
   position: fixed;
-  bottom: 70px;
-  left: 10px; right: 10px;
-  z-index: 20;
+  bottom: 12px;
+  left: 8px; right: 8px;
+  z-index: 30;
   display: flex;
-  gap: 6px;
+  gap: 4px;
   justify-content: center;
 }
 
 .bw-clue-chip {
-  font-size: 0.5rem;
+  font-size: 0.45rem;
   letter-spacing: 1px;
-  padding: 5px 10px;
-  border-radius: 4px;
-  border: 1px solid rgba(100, 80, 20, 0.3);
-  background: rgba(15, 12, 5, 0.85);
-  color: #665;
-  backdrop-filter: blur(4px);
+  padding: 4px 8px;
+  border-radius: 3px;
+  border: 1px solid rgba(60, 50, 15, 0.4);
+  background: rgba(5, 5, 2, 0.8);
+  color: rgba(100, 80, 30, 0.5);
+  backdrop-filter: blur(6px);
 }
 
 .bw-clue-chip.found {
   color: #c4a84a;
   border-color: rgba(180, 140, 30, 0.4);
-  background: rgba(25, 20, 5, 0.9);
+  background: rgba(10, 8, 3, 0.9);
   text-shadow: 0 0 4px rgba(180, 140, 30, 0.3);
-}
-
-/* ─── Long-press hint ─── */
-.bw-longpress-hint {
-  position: fixed;
-  bottom: 20px;
-  left: 10px; right: 10px;
-  z-index: 15;
-  text-align: center;
-}
-
-.bw-hint-text {
-  font-size: 0.5rem;
-  letter-spacing: 2px;
-  color: rgba(180, 140, 30, 0.25);
-  animation: hint-fade 4s ease-in-out infinite;
-}
-
-@keyframes hint-fade {
-  0%, 100% { opacity: 0.3; }
-  50% { opacity: 0.7; }
 }
 
 /* ─── Access Code Modal ─── */
@@ -410,15 +253,15 @@
   position: fixed;
   top: 0; left: 0;
   width: 100vw; height: 100vh;
-  z-index: 45;
+  z-index: 60;
   display: flex;
   justify-content: center;
   align-items: center;
   padding: 16px;
   box-sizing: border-box;
-  background: rgba(0, 0, 0, 0.75);
-  backdrop-filter: blur(6px);
-  animation: modal-in 0.3s ease;
+  background: rgba(0, 0, 0, 0.8);
+  backdrop-filter: blur(8px);
+  animation: modal-in 0.4s ease;
 }
 
 @keyframes modal-in {
@@ -427,120 +270,121 @@
 }
 
 .bw-code-panel {
-  background: rgba(12, 10, 5, 0.96);
-  border: 1px solid rgba(180, 140, 30, 0.3);
-  border-radius: 8px;
-  padding: 24px 18px;
+  background: rgba(8, 6, 3, 0.97);
+  border: 1px solid rgba(180, 140, 30, 0.25);
+  border-radius: 6px;
+  padding: 22px 16px;
   width: 100%;
-  max-width: 340px;
-  box-shadow: 0 0 40px rgba(180, 140, 30, 0.08);
+  max-width: 320px;
+  box-shadow: 0 0 50px rgba(0, 0, 0, 0.5), 0 0 15px rgba(180, 140, 30, 0.05);
 }
 
 .bw-code-title {
   text-align: center;
-  font-size: 0.65rem;
+  font-size: 0.6rem;
   letter-spacing: 3px;
   color: #b48c1e;
-  margin-bottom: 6px;
+  margin-bottom: 4px;
   text-shadow: 0 0 6px rgba(180, 140, 30, 0.3);
 }
 
 .bw-code-sub {
   text-align: center;
-  font-size: 0.5rem;
-  color: #665;
-  margin-bottom: 18px;
+  font-size: 0.45rem;
+  color: #554;
+  margin-bottom: 16px;
   letter-spacing: 1px;
 }
 
 .bw-code-input {
   width: 100%;
   box-sizing: border-box;
-  background: rgba(0, 0, 0, 0.5);
-  border: 1px solid rgba(180, 140, 30, 0.3);
+  background: rgba(0, 0, 0, 0.6);
+  border: 1px solid rgba(180, 140, 30, 0.25);
   color: #c4a84a;
   font-family: 'Share Tech Mono', monospace;
-  font-size: 1.6rem;
+  font-size: 1.5rem;
   text-align: center;
-  letter-spacing: 12px;
-  padding: 12px;
+  letter-spacing: 10px;
+  padding: 10px;
   border-radius: 4px;
   outline: none;
+  caret-color: #b48c1e;
 }
 
 .bw-code-input::placeholder {
-  color: rgba(180, 140, 30, 0.2);
-  letter-spacing: 8px;
-  font-size: 1rem;
+  color: rgba(180, 140, 30, 0.15);
+  letter-spacing: 6px;
+  font-size: 0.9rem;
 }
 
 .bw-code-input:focus {
-  border-color: rgba(180, 140, 30, 0.5);
-  box-shadow: 0 0 12px rgba(180, 140, 30, 0.1);
+  border-color: rgba(180, 140, 30, 0.4);
+  box-shadow: 0 0 10px rgba(180, 140, 30, 0.08);
 }
 
 .bw-code-btns {
   display: flex;
   gap: 8px;
-  margin-top: 14px;
+  margin-top: 12px;
 }
 
 .bw-code-submit {
   flex: 1;
-  background: rgba(40, 30, 5, 0.8);
+  background: rgba(30, 22, 5, 0.8);
   color: #c4a84a;
-  border: 1px solid rgba(180, 140, 30, 0.4);
+  border: 1px solid rgba(180, 140, 30, 0.35);
   font-family: inherit;
-  font-size: 0.7rem;
+  font-size: 0.65rem;
   letter-spacing: 2px;
-  padding: 12px;
+  padding: 10px;
   cursor: pointer;
   border-radius: 4px;
   transition: all 0.3s;
 }
 
 .bw-code-submit:active {
-  background: rgba(180, 140, 30, 0.2);
+  background: rgba(180, 140, 30, 0.15);
 }
 
 .bw-code-submit:disabled {
-  opacity: 0.4;
+  opacity: 0.35;
   cursor: not-allowed;
 }
 
 .bw-code-cancel {
   background: none;
-  color: #665;
-  border: 1px solid rgba(100, 80, 20, 0.3);
+  color: #554;
+  border: 1px solid rgba(60, 50, 15, 0.3);
   font-family: inherit;
-  font-size: 0.6rem;
-  padding: 12px 14px;
+  font-size: 0.55rem;
+  padding: 10px 12px;
   cursor: pointer;
   border-radius: 4px;
 }
 
 .bw-code-error {
   text-align: center;
-  font-size: 0.55rem;
+  font-size: 0.5rem;
   color: #cc3333;
-  margin-top: 10px;
+  margin-top: 8px;
   letter-spacing: 1px;
   animation: shake 0.4s ease;
 }
 
 @keyframes shake {
   0%, 100% { transform: translateX(0); }
-  25% { transform: translateX(-6px); }
-  75% { transform: translateX(6px); }
+  25% { transform: translateX(-5px); }
+  75% { transform: translateX(5px); }
 }
 
-/* ─── Corruption Animation ─── */
+/* ─── Corruption Sequence ─── */
 .bw-corrupt-overlay {
   position: fixed;
   top: 0; left: 0;
   width: 100vw; height: 100vh;
-  z-index: 44;
-  background: rgba(30, 10, 0, 0.85);
+  z-index: 58;
+  background: rgba(20, 5, 0, 0.9);
   display: flex;
   justify-content: center;
   align-items: center;
@@ -562,12 +406,12 @@
 }
 
 @keyframes corrupt-pulse {
-  0%, 100% { transform: scale(1); opacity: 0.8; }
+  0%, 100% { transform: scale(1); opacity: 0.7; }
   50% { transform: scale(1.15); opacity: 1; }
 }
 
 .bw-corrupt-text {
-  font-size: 0.7rem;
+  font-size: 0.65rem;
   letter-spacing: 3px;
   color: #ff4444;
   margin-top: 12px;
@@ -579,57 +423,57 @@
   position: fixed;
   top: 0; left: 0;
   width: 100vw; height: 100vh;
-  z-index: 46;
+  z-index: 60;
   display: flex;
   justify-content: center;
   align-items: center;
   padding: 16px;
   box-sizing: border-box;
-  background: rgba(0, 0, 0, 0.7);
-  backdrop-filter: blur(4px);
+  background: rgba(0, 0, 0, 0.75);
+  backdrop-filter: blur(6px);
 }
 
 .bw-vote-panel {
-  background: rgba(15, 10, 5, 0.95);
-  border: 1px solid rgba(180, 140, 30, 0.3);
-  padding: 24px 16px;
+  background: rgba(10, 8, 4, 0.96);
+  border: 1px solid rgba(180, 140, 30, 0.25);
+  padding: 22px 14px;
   width: 100%;
-  max-width: 400px;
+  max-width: 380px;
   box-sizing: border-box;
   border-radius: 6px;
-  box-shadow: 0 0 30px rgba(180, 140, 30, 0.08);
+  box-shadow: 0 0 30px rgba(0, 0, 0, 0.5);
 }
 
 .bw-vote-banner {
   text-align: center;
-  margin-bottom: 14px;
+  margin-bottom: 12px;
 }
 
 .bw-vote-banner h2 {
-  font-size: 0.8rem;
+  font-size: 0.75rem;
   letter-spacing: 3px;
   color: #c4a84a;
   margin: 6px 0 4px;
 }
 
 .bw-vote-banner p {
-  font-size: 0.55rem;
-  color: #887;
+  font-size: 0.5rem;
+  color: #776;
   line-height: 1.5;
   margin: 0;
 }
 
 .bw-vote-icon {
-  font-size: 1.8rem;
+  font-size: 1.6rem;
 }
 
 .bw-vote-progress {
-  margin: 12px 0;
+  margin: 10px 0;
 }
 
 .bw-vote-progress-bar {
-  height: 4px;
-  background: rgba(100, 80, 20, 0.2);
+  height: 3px;
+  background: rgba(80, 60, 15, 0.2);
   border-radius: 2px;
   overflow: hidden;
 }
@@ -642,7 +486,7 @@
 }
 
 .bw-vote-progress-label {
-  font-size: 0.5rem;
+  font-size: 0.45rem;
   color: #665;
   text-align: center;
   margin-top: 4px;
@@ -652,32 +496,32 @@
 .bw-vote-list {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  margin: 10px 0;
+  gap: 5px;
+  margin: 8px 0;
 }
 
 .bw-vote-btn {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  background: rgba(20, 18, 10, 0.8);
-  border: 1px solid rgba(100, 80, 20, 0.3);
+  background: rgba(15, 12, 6, 0.8);
+  border: 1px solid rgba(80, 60, 15, 0.3);
   color: #c4a84a;
   font-family: inherit;
-  font-size: 0.65rem;
-  padding: 12px 14px;
+  font-size: 0.6rem;
+  padding: 10px 12px;
   cursor: pointer;
   border-radius: 4px;
   transition: all 0.3s;
 }
 
 .bw-vote-btn:active {
-  background: rgba(180, 140, 30, 0.15);
+  background: rgba(180, 140, 30, 0.1);
 }
 
 .bw-vote-btn.voted {
-  border-color: #b48c1e;
-  background: rgba(180, 140, 30, 0.1);
+  border-color: #8a6a10;
+  background: rgba(180, 140, 30, 0.08);
 }
 
 .bw-vote-btn:disabled {
@@ -686,8 +530,8 @@
 }
 
 .bw-vote-count {
-  font-size: 0.5rem;
-  color: #887;
+  font-size: 0.45rem;
+  color: #776;
 }
 
 .bw-vote-check {
@@ -696,14 +540,14 @@
 
 .bw-vote-waiting {
   text-align: center;
-  font-size: 0.5rem;
-  color: #665;
+  font-size: 0.45rem;
+  color: #554;
   letter-spacing: 1px;
-  margin-top: 8px;
+  margin-top: 6px;
 }
 
 .bw-vote-finalized-title {
-  font-size: 0.8rem;
+  font-size: 0.75rem;
   letter-spacing: 3px;
   color: #ff4444;
   text-align: center;
@@ -711,7 +555,7 @@
 }
 
 .bw-vote-finalized-name {
-  font-size: 1.2rem;
+  font-size: 1.1rem;
   letter-spacing: 4px;
   color: #ff6666;
   text-align: center;
@@ -720,48 +564,8 @@
 }
 
 .bw-vote-finalized-sub {
-  font-size: 0.55rem;
-  color: #887;
+  font-size: 0.5rem;
+  color: #776;
   text-align: center;
   line-height: 1.6;
-}
-
-/* ─── Ambient rust/drip effects ─── */
-.bw-rust-corner {
-  position: fixed;
-  width: 120px;
-  height: 120px;
-  pointer-events: none;
-  z-index: 3;
-  opacity: 0.15;
-}
-
-.bw-rust-corner.top-right {
-  top: 0; right: 0;
-  background: radial-gradient(circle at 100% 0%, rgba(120, 60, 10, 0.5) 0%, transparent 70%);
-}
-
-.bw-rust-corner.bottom-left {
-  bottom: 0; left: 0;
-  background: radial-gradient(circle at 0% 100%, rgba(120, 60, 10, 0.5) 0%, transparent 70%);
-}
-
-/* ─── Pipe decoration lines ─── */
-.bw-pipe-deco {
-  position: fixed;
-  pointer-events: none;
-  z-index: 1;
-  background: rgba(50, 45, 25, 0.15);
-}
-
-.bw-pipe-deco.horizontal {
-  left: 0; right: 0;
-  height: 3px;
-  top: 38%;
-}
-
-.bw-pipe-deco.vertical {
-  top: 0; bottom: 0;
-  width: 3px;
-  left: 85%;
 }
