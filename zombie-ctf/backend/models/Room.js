@@ -20,7 +20,15 @@ const roomSchema = new mongoose.Schema({
   }],
   ventilationVoteFinalized: { type: Boolean, default: false },
   ventilationVoteTargetId: { type: String, default: null },
-  ventilationVoteTargetName: { type: String, default: null }
+  ventilationVoteTargetName: { type: String, default: null },
+  // Third Zombie collaborative voting (Bio-Waste Processing)
+  biowasteVotes: [{
+    voterId: { type: String },
+    targetId: { type: String }
+  }],
+  biowasteVoteFinalized: { type: Boolean, default: false },
+  biowasteVoteTargetId: { type: String, default: null },
+  biowasteVoteTargetName: { type: String, default: null }
 });
 
 module.exports = mongoose.model('Room', roomSchema);

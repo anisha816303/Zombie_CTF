@@ -64,13 +64,21 @@ const NODES = [
     pos: { x: 50, y: 15 },
     locked: true,
   },
+  {
+    id: "bio_waste",
+    label: "BIO-WASTE",
+    status: "SEALED",
+    emoji: "☢️",
+    pos: { x: 15, y: 52 },
+    locked: true,
+  },
 ];
 
 
 
 import API_BASE_URL from "../../config";
 
-const Map = ({ onEnterLab, onEnterSectorB, onEnterMedBay, onEnterArchive, onEnterControlRoom, onEnterServerCore, onEnterVentilation, user, showAdminBtn, onOpenAdmin, setUser }) => {
+const Map = ({ onEnterLab, onEnterSectorB, onEnterMedBay, onEnterArchive, onEnterControlRoom, onEnterServerCore, onEnterVentilation, onEnterBioWaste, user, showAdminBtn, onOpenAdmin, setUser }) => {
   const [typewriterDone, setTypewriterDone] = useState(false);
   const [targetVisible, setTargetVisible] = useState(false);
   const [popup, setPopup] = useState(null);         // node id of locked popup
@@ -87,6 +95,7 @@ const Map = ({ onEnterLab, onEnterSectorB, onEnterMedBay, onEnterArchive, onEnte
     else if (user.completedPuzzles === 1) targetNodeId = 'sector_b';
     else if (user.completedPuzzles === 2) targetNodeId = 'archive';
     else if (user.completedPuzzles === 3) targetNodeId = user.persona === 'zombie' ? 'med_bay' : 'control';
+    else if (user.completedPuzzles >= 5) targetNodeId = user.persona === 'zombie' ? 'bio_waste' : 'server_core';
     else if (user.completedPuzzles >= 4) targetNodeId = user.persona === 'zombie' ? 'ventilation' : 'server_core';
   }
 
@@ -218,6 +227,10 @@ const Map = ({ onEnterLab, onEnterSectorB, onEnterMedBay, onEnterArchive, onEnte
     // Ventilation navigate
     if (node.id === "ventilation" && onEnterVentilation) {
       onEnterVentilation();
+    }
+    // Bio-Waste navigate
+    if (node.id === "bio_waste" && onEnterBioWaste) {
+      onEnterBioWaste();
     }
   };
 
@@ -352,7 +365,15 @@ const Map = ({ onEnterLab, onEnterSectorB, onEnterMedBay, onEnterArchive, onEnte
             if (node.id === "ventilation") {
               if (user?.completedPuzzles >= 4 && user?.persona === "zombie") {
                 isLocked = false;
-                currentStatus = "OVERRIDE";
+                currentStatus = user?.completedPuzzles >= 5 ? "CLEARED" : "OVERRIDE";
+              }
+            }
+
+            // Bio-Waste: unlock for zombies after 5th puzzle
+            if (node.id === "bio_waste") {
+              if (user?.completedPuzzles >= 5 && user?.persona === "zombie") {
+                isLocked = false;
+                currentStatus = "CONTAMINATED";
               }
             }
 
@@ -366,7 +387,8 @@ const Map = ({ onEnterLab, onEnterSectorB, onEnterMedBay, onEnterArchive, onEnte
               (node.id === 'control' && user?.completedPuzzles === 3 && user?.persona === 'person') ||
               (node.id === 'med_bay' && user?.completedPuzzles === 3 && user?.persona === 'zombie') ||
               (node.id === 'server_core' && user?.completedPuzzles === 4 && user?.persona === 'person') ||
-              (node.id === 'ventilation' && user?.completedPuzzles === 4 && user?.persona === 'zombie')
+              (node.id === 'ventilation' && user?.completedPuzzles === 4 && user?.persona === 'zombie') ||
+              (node.id === 'bio_waste' && user?.completedPuzzles === 5 && user?.persona === 'zombie')
             );
 
             return (

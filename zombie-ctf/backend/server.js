@@ -44,6 +44,10 @@ io.on('connection', (socket) => {
     socket.on('ventilation-action', (data) => {
       socket.to(data.roomCode).emit('ventilation-update', data);
     });
+
+    socket.on('biowaste-action', (data) => {
+      socket.to(data.roomCode).emit('biowaste-update', data);
+    });
   });
 });
 

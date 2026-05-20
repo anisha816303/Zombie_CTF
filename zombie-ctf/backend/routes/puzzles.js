@@ -11,7 +11,8 @@ const PUZZLES = {
   archive: { answer: 'archives' },
   control_room: { answer: 'director' },
   server_core: { answer: 'stabilize' },
-  ventilation_shafts: { answer: 'override' }
+  ventilation_shafts: { answer: 'override' },
+  bio_waste: { answer: 'corrupt' }
 };
 
 router.post('/submit', async (req, res) => {
@@ -398,6 +399,139 @@ router.get('/ventilation-vote-status/:roomCode', async (req, res) => {
       targetId: room.ventilationVoteTargetId,
       targetName: room.ventilationVoteTargetName,
       votesCount: room.ventilationVotes.length,
+      totalZombies,
+      tally
+    });
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to get vote status' });
+  }
+});
+
+// ── Third Zombie collaborative voting (Bio-Waste Processing) ──────────────
+
+router.post('/biowaste-vote', async (req, res) => {
+  try {
+    const { voterId, targetId, roomCode } = req.body;
+    if (!voterId || !targetId || !roomCode) {
+      return res.status(400).json({ error: 'Missing parameters' });
+    }
+
+    const room = await Room.findOne({ roomCode });
+    if (!room) return res.status(404).json({ error: 'Room not found' });
+
+    if (room.biowasteVoteFinalized) {
+      return res.json({
+        success: false,
+        message: 'Vote already finalized',
+        finalized: true,
+        targetName: room.biowasteVoteTargetName
+      });
+    }
+
+    const existingVoteIdx = room.biowasteVotes.findIndex(v => v.voterId === voterId);
+    if (existingVoteIdx >= 0) {
+      room.biowasteVotes[existingVoteIdx].targetId = targetId;
+    } else {
+      room.biowasteVotes.push({ voterId, targetId });
+    }
+
+    const totalZombies = await User.countDocuments({
+      roomCode,
+      persona: 'zombie',
+      isAdmin: false
+    });
+
+    const allVoted = room.biowasteVotes.length >= totalZombies;
+
+    if (allVoted) {
+      const tally = {};
+      for (const vote of room.biowasteVotes) {
+        tally[vote.targetId] = (tally[vote.targetId] || 0) + 1;
+      }
+      let maxVotes = 0;
+      let winners = [];
+      for (const [tid, count] of Object.entries(tally)) {
+        if (count > maxVotes) {
+          maxVotes = count;
+          winners = [tid];
+        } else if (count === maxVotes) {
+          winners.push(tid);
+        }
+      }
+      const winnerId = winners[Math.floor(Math.random() * winners.length)];
+      const target = await User.findOne({ uniqueId: winnerId });
+
+      if (target) {
+        room.biowasteVoteFinalized = true;
+        room.biowasteVoteTargetId = winnerId;
+        room.biowasteVoteTargetName = target.name;
+
+        target.infectionPendingUntil = new Date(Date.now() + 60000);
+        await target.save();
+
+        const io = req.app.get('io');
+        if (io) {
+          io.to(roomCode).emit('biowaste-vote-update', {
+            votes: room.biowasteVotes,
+            totalZombies,
+            finalized: true,
+            targetId: winnerId,
+            targetName: target.name
+          });
+          io.to(roomCode).emit('infection-targeted', { targetId: winnerId });
+        }
+      }
+    } else {
+      const io = req.app.get('io');
+      if (io) {
+        io.to(roomCode).emit('biowaste-vote-update', {
+          votes: room.biowasteVotes,
+          totalZombies,
+          finalized: false,
+          targetId: null,
+          targetName: null
+        });
+      }
+    }
+
+    await room.save();
+
+    res.json({
+      success: true,
+      finalized: room.biowasteVoteFinalized,
+      targetName: room.biowasteVoteTargetName,
+      votesCount: room.biowasteVotes.length,
+      totalZombies
+    });
+
+  } catch (error) {
+    console.error('[BIOWASTE VOTE ERROR]', error);
+    res.status(500).json({ error: 'Vote failed' });
+  }
+});
+
+router.get('/biowaste-vote-status/:roomCode', async (req, res) => {
+  try {
+    const room = await Room.findOne({ roomCode: req.params.roomCode });
+    if (!room) return res.status(404).json({ error: 'Room not found' });
+
+    const totalZombies = await User.countDocuments({
+      roomCode: req.params.roomCode,
+      persona: 'zombie',
+      isAdmin: false
+    });
+
+    const tally = {};
+    for (const vote of room.biowasteVotes) {
+      tally[vote.targetId] = (tally[vote.targetId] || 0) + 1;
+    }
+
+    res.json({
+      success: true,
+      finalized: room.biowasteVoteFinalized,
+      targetId: room.biowasteVoteTargetId,
+      targetName: room.biowasteVoteTargetName,
+      votesCount: room.biowasteVotes.length,
       totalZombies,
       tally
     });

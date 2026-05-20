@@ -1,0 +1,767 @@
+/* ============================================
+   BIO-WASTE PROCESSING FACILITY
+   Grungy industrial, mobile-first
+   ============================================ */
+
+.biowaste-container {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100vw; height: 100vh;
+  background: linear-gradient(160deg, #0a0d06 0%, #101208 40%, #0d0f0a 100%);
+  color: #c4a84a;
+  font-family: 'Share Tech Mono', monospace;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* ─── Scanlines ─── */
+.bw-scanlines {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background:
+    repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(180, 140, 30, 0.015) 2px, rgba(180, 140, 30, 0.015) 4px);
+  pointer-events: none;
+  z-index: 50;
+}
+
+/* ─── Header ─── */
+.bw-header {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 40;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 12px;
+  background: rgba(10, 12, 6, 0.9);
+  border-bottom: 1px solid rgba(180, 140, 30, 0.15);
+  backdrop-filter: blur(6px);
+}
+
+.bw-back-btn {
+  background: none;
+  border: 1px solid rgba(180, 140, 30, 0.3);
+  color: #8a7a30;
+  font-family: inherit;
+  font-size: 0.6rem;
+  padding: 6px 10px;
+  cursor: pointer;
+  letter-spacing: 1px;
+}
+
+.bw-title {
+  font-size: 0.55rem;
+  letter-spacing: 2px;
+  color: rgba(180, 140, 30, 0.5);
+}
+
+/* ─── Typewriter Intro ─── */
+.bw-typewriter {
+  position: fixed;
+  top: 50px;
+  left: 10px; right: 10px;
+  z-index: 35;
+  background: rgba(15, 10, 0, 0.92);
+  border: 1px solid rgba(180, 140, 30, 0.2);
+  border-left: 3px solid #b48c1e;
+  padding: 12px 14px;
+  border-radius: 4px;
+  backdrop-filter: blur(8px);
+  transition: opacity 0.8s ease, max-height 0.8s ease, padding 0.8s ease;
+  max-height: 250px;
+  overflow: hidden;
+}
+
+.bw-typewriter.hidden {
+  opacity: 0;
+  max-height: 0;
+  padding: 0 14px;
+  border: none;
+  pointer-events: none;
+}
+
+.bw-tw-text {
+  color: #c4a84a;
+  font-size: 0.65rem;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  margin: 0;
+  font-family: inherit;
+  text-shadow: 0 0 4px rgba(180, 140, 30, 0.3);
+}
+
+.bw-tw-cur {
+  color: #b48c1e;
+  animation: bw-blink 0.6s step-end infinite;
+}
+
+@keyframes bw-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+
+/* ─── Facility Room (scrollable area) ─── */
+.bw-facility {
+  position: fixed;
+  top: 42px; bottom: 0;
+  left: 0; right: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 16px 10px 120px;
+  z-index: 5;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* ─── Section Labels ─── */
+.bw-section-label {
+  font-size: 0.5rem;
+  letter-spacing: 3px;
+  color: rgba(180, 140, 30, 0.35);
+  margin: 20px 0 8px;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+/* ─── Pressure Gauges ─── */
+.bw-gauges {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  padding: 0 4px;
+  margin-bottom: 16px;
+}
+
+.bw-gauge {
+  position: relative;
+  background: rgba(20, 18, 10, 0.8);
+  border: 1px solid rgba(100, 80, 20, 0.25);
+  border-radius: 8px;
+  padding: 14px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: all 0.3s;
+  min-height: 90px;
+}
+
+.bw-gauge:active {
+  transform: scale(0.97);
+  background: rgba(30, 25, 10, 0.9);
+}
+
+.bw-gauge.is-clue {
+  border-color: rgba(180, 140, 30, 0.15);
+}
+
+.bw-gauge-face {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  border: 2px solid #3a3520;
+  background: radial-gradient(circle, #1a1810 0%, #0d0c08 100%);
+  position: relative;
+  overflow: hidden;
+}
+
+.bw-gauge-needle {
+  position: absolute;
+  bottom: 50%;
+  left: 50%;
+  width: 2px;
+  height: 22px;
+  background: #aa3333;
+  transform-origin: bottom center;
+  transform: translateX(-50%) rotate(-30deg);
+  transition: transform 0.2s;
+  border-radius: 1px 1px 0 0;
+}
+
+.bw-gauge.is-clue .bw-gauge-needle {
+  animation: gauge-twitch 2s ease-in-out infinite;
+}
+
+@keyframes gauge-twitch {
+  0%, 100% { transform: translateX(-50%) rotate(-30deg); }
+  15% { transform: translateX(-50%) rotate(-25deg); }
+  20% { transform: translateX(-50%) rotate(-33deg); }
+  35% { transform: translateX(-50%) rotate(-28deg); }
+  50% { transform: translateX(-50%) rotate(-30deg); }
+  70% { transform: translateX(-50%) rotate(-32deg); }
+  80% { transform: translateX(-50%) rotate(-27deg); }
+}
+
+.bw-gauge-dot {
+  position: absolute;
+  bottom: 48%;
+  left: 50%;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #555;
+  transform: translate(-50%, 50%);
+}
+
+.bw-gauge-label {
+  font-size: 0.5rem;
+  color: #665;
+  letter-spacing: 1px;
+}
+
+.bw-gauge-serial {
+  font-size: 0.55rem;
+  color: #c4a84a;
+  letter-spacing: 1px;
+  background: rgba(180, 140, 30, 0.08);
+  padding: 3px 8px;
+  border-radius: 3px;
+  border: 1px solid rgba(180, 140, 30, 0.2);
+  animation: serial-reveal 0.4s ease;
+}
+
+@keyframes serial-reveal {
+  0% { opacity: 0; transform: scale(0.8); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+/* ─── Barrels ─── */
+.bw-barrels {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  padding: 0 4px;
+  margin-bottom: 16px;
+}
+
+.bw-barrel {
+  position: relative;
+  background: rgba(15, 20, 10, 0.8);
+  border: 1px solid rgba(60, 80, 30, 0.3);
+  border-radius: 6px;
+  padding: 12px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  transition: all 0.3s;
+  min-height: 80px;
+}
+
+.bw-barrel:active {
+  transform: scale(0.96);
+}
+
+.bw-barrel-icon {
+  font-size: 1.6rem;
+  line-height: 1;
+  filter: saturate(0.7);
+  transition: filter 0.3s;
+}
+
+.bw-barrel.is-clue .bw-barrel-icon {
+  filter: saturate(1.2) hue-rotate(15deg);
+}
+
+.bw-barrel-id {
+  font-size: 0.45rem;
+  color: #555;
+  letter-spacing: 1px;
+}
+
+.bw-barrel-batch {
+  font-size: 0.55rem;
+  color: #8bc34a;
+  letter-spacing: 1px;
+  background: rgba(80, 140, 30, 0.1);
+  padding: 3px 8px;
+  border-radius: 3px;
+  border: 1px solid rgba(80, 140, 30, 0.25);
+  animation: serial-reveal 0.4s ease;
+}
+
+/* ─── Pipe Junctions ─── */
+.bw-pipes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+  padding: 0 4px;
+  margin-bottom: 20px;
+}
+
+.bw-junction {
+  position: relative;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: rgba(25, 22, 15, 0.9);
+  border: 2px solid #2a2518;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.bw-junction:active {
+  transform: scale(0.92);
+}
+
+.bw-junction.is-clue {
+  box-shadow: 0 0 8px rgba(180, 140, 30, 0.1);
+  animation: junction-pulse 3s ease-in-out infinite;
+}
+
+@keyframes junction-pulse {
+  0%, 100% { box-shadow: 0 0 4px rgba(180, 140, 30, 0.05); border-color: #2a2518; }
+  50% { box-shadow: 0 0 12px rgba(180, 140, 30, 0.15); border-color: rgba(180, 140, 30, 0.25); }
+}
+
+.bw-junction-inner {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #333020;
+  border: 1px solid #444030;
+}
+
+.bw-junction.is-clue .bw-junction-inner {
+  background: #3a3520;
+}
+
+.bw-junction-valve {
+  position: absolute;
+  bottom: -18px;
+  font-size: 0.5rem;
+  color: #c4a84a;
+  letter-spacing: 1px;
+  background: rgba(10, 10, 5, 0.9);
+  padding: 2px 6px;
+  border-radius: 3px;
+  border: 1px solid rgba(180, 140, 30, 0.2);
+  white-space: nowrap;
+  animation: serial-reveal 0.4s ease;
+  z-index: 2;
+}
+
+.bw-junction-label {
+  position: absolute;
+  bottom: -14px;
+  font-size: 0.4rem;
+  color: #444;
+  letter-spacing: 1px;
+}
+
+/* ─── Discovered clues indicator ─── */
+.bw-clues-bar {
+  position: fixed;
+  bottom: 70px;
+  left: 10px; right: 10px;
+  z-index: 20;
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+}
+
+.bw-clue-chip {
+  font-size: 0.5rem;
+  letter-spacing: 1px;
+  padding: 5px 10px;
+  border-radius: 4px;
+  border: 1px solid rgba(100, 80, 20, 0.3);
+  background: rgba(15, 12, 5, 0.85);
+  color: #665;
+  backdrop-filter: blur(4px);
+}
+
+.bw-clue-chip.found {
+  color: #c4a84a;
+  border-color: rgba(180, 140, 30, 0.4);
+  background: rgba(25, 20, 5, 0.9);
+  text-shadow: 0 0 4px rgba(180, 140, 30, 0.3);
+}
+
+/* ─── Long-press hint ─── */
+.bw-longpress-hint {
+  position: fixed;
+  bottom: 20px;
+  left: 10px; right: 10px;
+  z-index: 15;
+  text-align: center;
+}
+
+.bw-hint-text {
+  font-size: 0.5rem;
+  letter-spacing: 2px;
+  color: rgba(180, 140, 30, 0.25);
+  animation: hint-fade 4s ease-in-out infinite;
+}
+
+@keyframes hint-fade {
+  0%, 100% { opacity: 0.3; }
+  50% { opacity: 0.7; }
+}
+
+/* ─── Access Code Modal ─── */
+.bw-code-overlay {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100vw; height: 100vh;
+  z-index: 45;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 16px;
+  box-sizing: border-box;
+  background: rgba(0, 0, 0, 0.75);
+  backdrop-filter: blur(6px);
+  animation: modal-in 0.3s ease;
+}
+
+@keyframes modal-in {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+.bw-code-panel {
+  background: rgba(12, 10, 5, 0.96);
+  border: 1px solid rgba(180, 140, 30, 0.3);
+  border-radius: 8px;
+  padding: 24px 18px;
+  width: 100%;
+  max-width: 340px;
+  box-shadow: 0 0 40px rgba(180, 140, 30, 0.08);
+}
+
+.bw-code-title {
+  text-align: center;
+  font-size: 0.65rem;
+  letter-spacing: 3px;
+  color: #b48c1e;
+  margin-bottom: 6px;
+  text-shadow: 0 0 6px rgba(180, 140, 30, 0.3);
+}
+
+.bw-code-sub {
+  text-align: center;
+  font-size: 0.5rem;
+  color: #665;
+  margin-bottom: 18px;
+  letter-spacing: 1px;
+}
+
+.bw-code-input {
+  width: 100%;
+  box-sizing: border-box;
+  background: rgba(0, 0, 0, 0.5);
+  border: 1px solid rgba(180, 140, 30, 0.3);
+  color: #c4a84a;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 1.6rem;
+  text-align: center;
+  letter-spacing: 12px;
+  padding: 12px;
+  border-radius: 4px;
+  outline: none;
+}
+
+.bw-code-input::placeholder {
+  color: rgba(180, 140, 30, 0.2);
+  letter-spacing: 8px;
+  font-size: 1rem;
+}
+
+.bw-code-input:focus {
+  border-color: rgba(180, 140, 30, 0.5);
+  box-shadow: 0 0 12px rgba(180, 140, 30, 0.1);
+}
+
+.bw-code-btns {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.bw-code-submit {
+  flex: 1;
+  background: rgba(40, 30, 5, 0.8);
+  color: #c4a84a;
+  border: 1px solid rgba(180, 140, 30, 0.4);
+  font-family: inherit;
+  font-size: 0.7rem;
+  letter-spacing: 2px;
+  padding: 12px;
+  cursor: pointer;
+  border-radius: 4px;
+  transition: all 0.3s;
+}
+
+.bw-code-submit:active {
+  background: rgba(180, 140, 30, 0.2);
+}
+
+.bw-code-submit:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.bw-code-cancel {
+  background: none;
+  color: #665;
+  border: 1px solid rgba(100, 80, 20, 0.3);
+  font-family: inherit;
+  font-size: 0.6rem;
+  padding: 12px 14px;
+  cursor: pointer;
+  border-radius: 4px;
+}
+
+.bw-code-error {
+  text-align: center;
+  font-size: 0.55rem;
+  color: #cc3333;
+  margin-top: 10px;
+  letter-spacing: 1px;
+  animation: shake 0.4s ease;
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-6px); }
+  75% { transform: translateX(6px); }
+}
+
+/* ─── Corruption Animation ─── */
+.bw-corrupt-overlay {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100vw; height: 100vh;
+  z-index: 44;
+  background: rgba(30, 10, 0, 0.85);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  animation: corrupt-in 0.5s ease;
+}
+
+@keyframes corrupt-in {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+.bw-corrupt-content {
+  text-align: center;
+}
+
+.bw-corrupt-icon {
+  font-size: 3rem;
+  animation: corrupt-pulse 1s ease-in-out infinite;
+}
+
+@keyframes corrupt-pulse {
+  0%, 100% { transform: scale(1); opacity: 0.8; }
+  50% { transform: scale(1.15); opacity: 1; }
+}
+
+.bw-corrupt-text {
+  font-size: 0.7rem;
+  letter-spacing: 3px;
+  color: #ff4444;
+  margin-top: 12px;
+  text-shadow: 0 0 10px rgba(255, 0, 0, 0.4);
+}
+
+/* ─── Vote Overlay ─── */
+.bw-vote-overlay {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100vw; height: 100vh;
+  z-index: 46;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 16px;
+  box-sizing: border-box;
+  background: rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(4px);
+}
+
+.bw-vote-panel {
+  background: rgba(15, 10, 5, 0.95);
+  border: 1px solid rgba(180, 140, 30, 0.3);
+  padding: 24px 16px;
+  width: 100%;
+  max-width: 400px;
+  box-sizing: border-box;
+  border-radius: 6px;
+  box-shadow: 0 0 30px rgba(180, 140, 30, 0.08);
+}
+
+.bw-vote-banner {
+  text-align: center;
+  margin-bottom: 14px;
+}
+
+.bw-vote-banner h2 {
+  font-size: 0.8rem;
+  letter-spacing: 3px;
+  color: #c4a84a;
+  margin: 6px 0 4px;
+}
+
+.bw-vote-banner p {
+  font-size: 0.55rem;
+  color: #887;
+  line-height: 1.5;
+  margin: 0;
+}
+
+.bw-vote-icon {
+  font-size: 1.8rem;
+}
+
+.bw-vote-progress {
+  margin: 12px 0;
+}
+
+.bw-vote-progress-bar {
+  height: 4px;
+  background: rgba(100, 80, 20, 0.2);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.bw-vote-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #8a7a30, #c4a84a);
+  border-radius: 2px;
+  transition: width 0.5s ease;
+}
+
+.bw-vote-progress-label {
+  font-size: 0.5rem;
+  color: #665;
+  text-align: center;
+  margin-top: 4px;
+  letter-spacing: 1px;
+}
+
+.bw-vote-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 10px 0;
+}
+
+.bw-vote-btn {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: rgba(20, 18, 10, 0.8);
+  border: 1px solid rgba(100, 80, 20, 0.3);
+  color: #c4a84a;
+  font-family: inherit;
+  font-size: 0.65rem;
+  padding: 12px 14px;
+  cursor: pointer;
+  border-radius: 4px;
+  transition: all 0.3s;
+}
+
+.bw-vote-btn:active {
+  background: rgba(180, 140, 30, 0.15);
+}
+
+.bw-vote-btn.voted {
+  border-color: #b48c1e;
+  background: rgba(180, 140, 30, 0.1);
+}
+
+.bw-vote-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.bw-vote-count {
+  font-size: 0.5rem;
+  color: #887;
+}
+
+.bw-vote-check {
+  color: #8bc34a;
+}
+
+.bw-vote-waiting {
+  text-align: center;
+  font-size: 0.5rem;
+  color: #665;
+  letter-spacing: 1px;
+  margin-top: 8px;
+}
+
+.bw-vote-finalized-title {
+  font-size: 0.8rem;
+  letter-spacing: 3px;
+  color: #ff4444;
+  text-align: center;
+  margin-bottom: 6px;
+}
+
+.bw-vote-finalized-name {
+  font-size: 1.2rem;
+  letter-spacing: 4px;
+  color: #ff6666;
+  text-align: center;
+  text-shadow: 0 0 10px rgba(255, 0, 0, 0.4);
+  margin-bottom: 8px;
+}
+
+.bw-vote-finalized-sub {
+  font-size: 0.55rem;
+  color: #887;
+  text-align: center;
+  line-height: 1.6;
+}
+
+/* ─── Ambient rust/drip effects ─── */
+.bw-rust-corner {
+  position: fixed;
+  width: 120px;
+  height: 120px;
+  pointer-events: none;
+  z-index: 3;
+  opacity: 0.15;
+}
+
+.bw-rust-corner.top-right {
+  top: 0; right: 0;
+  background: radial-gradient(circle at 100% 0%, rgba(120, 60, 10, 0.5) 0%, transparent 70%);
+}
+
+.bw-rust-corner.bottom-left {
+  bottom: 0; left: 0;
+  background: radial-gradient(circle at 0% 100%, rgba(120, 60, 10, 0.5) 0%, transparent 70%);
+}
+
+/* ─── Pipe decoration lines ─── */
+.bw-pipe-deco {
+  position: fixed;
+  pointer-events: none;
+  z-index: 1;
+  background: rgba(50, 45, 25, 0.15);
+}
+
+.bw-pipe-deco.horizontal {
+  left: 0; right: 0;
+  height: 3px;
+  top: 38%;
+}
+
+.bw-pipe-deco.vertical {
+  top: 0; bottom: 0;
+  width: 3px;
+  left: 85%;
+}

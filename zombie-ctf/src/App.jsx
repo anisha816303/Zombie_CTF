@@ -15,6 +15,7 @@ import "./App.css";
 
 import ServerCore from "./components/ServerCore/ServerCore";
 import VentilationShafts from "./components/VentilationShafts/VentilationShafts";
+import BioWaste from "./components/BioWaste/BioWaste";
 
 function App() {
   const [user, setUser] = useState(null);
@@ -155,6 +156,7 @@ function App() {
         onEnterControlRoom={() => setScene("control_room")}
         onEnterServerCore={() => setScene("server_core")}
         onEnterVentilation={() => setScene("ventilation")}
+        onEnterBioWaste={() => setScene("bio_waste")}
         user={user} 
         setUser={setUser}
         showAdminBtn={user.isAdmin}
@@ -172,7 +174,9 @@ function App() {
               ? <ServerCore onBack={() => setScene("map")} user={user} setUser={setUser} />
               : scene === "ventilation"
                 ? <VentilationShafts onBack={() => setScene("map")} user={user} setUser={setUser} />
-                : <MedBay onBack={() => setScene("map")} user={user} setUser={setUser} />}
+                : scene === "bio_waste"
+                  ? <BioWaste onBack={() => setScene("map")} user={user} setUser={setUser} />
+                  : <MedBay onBack={() => setScene("map")} user={user} setUser={setUser} />}
     </>
   );
 }

@@ -34,6 +34,34 @@ const getLines = (user) => {
     ];
   }
   
+  // After 5th puzzle: show bio-waste for zombies
+  if (user && user.completedPuzzles >= 5) {
+    if (user.persona === 'zombie') {
+      return [
+        { text: "The ventilation system is ours.", delay: 80, pauseAfter: 500, className: "tw-highlight" },
+        { text: "The pathogen flows through every corridor.", delay: 55, pauseAfter: 600 },
+        { text: "...", delay: 200, pauseAfter: 400 },
+        { text: "But they have one last defense.", delay: 60, pauseAfter: 700, className: "tw-warning" },
+        { text: "The emergency incinerators.", delay: 60, pauseAfter: 600 },
+        { text: "They plan to mass-burn the ARC-7 inhibitor.", delay: 55, pauseAfter: 800, className: "tw-error" },
+        { text: "", delay: 0, pauseAfter: 300 },
+        { text: "Infiltrate the bio-waste processing facility.", delay: 60, pauseAfter: 500 },
+        { text: "Find the override code. Corrupt the system.", delay: 60, pauseAfter: 600, className: "tw-highlight" },
+        { text: "", delay: 0, pauseAfter: 300 },
+        { text: ">> BIO-WASTE PROCESSING ACCESSIBLE", delay: 60, pauseAfter: 0, className: "tw-access", isLast: true },
+      ];
+    }
+    // humans at 5+ still see server core (for now)
+    return [
+      { text: "The core is stabilized.", delay: 80, pauseAfter: 400 },
+      { text: "But the infection continues to spread.", delay: 55, pauseAfter: 600, className: "tw-warning" },
+      { text: "...", delay: 200, pauseAfter: 400 },
+      { text: "Hold your ground. More challenges await.", delay: 60, pauseAfter: 800 },
+      { text: "", delay: 0, pauseAfter: 300 },
+      { text: ">> STANDBY FOR FURTHER ORDERS", delay: 60, pauseAfter: 0, className: "tw-access", isLast: true },
+    ];
+  }
+
   // After 4th puzzle: show ventilation for zombies, server core for humans
   if (user && user.completedPuzzles >= 4) {
     if (user.persona === 'zombie') {
