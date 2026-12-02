@@ -1,0 +1,90 @@
+import React, { useEffect, useRef, useState } from "react";
+
+// Plays a (deliberately damaged) audio log with a live waveform.
+export default function AudioLog({ src }) {
+  const audio = useRef(null);
+  const canvas = useRef(null);
+  const ctxRef = useRef(null);
+  const analyser = useRef(null);
+  const [playing, setPlaying] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [plays, setPlays] = useState(0);
+
+  useEffect(() => {
+    const a = audio.current;
+    const onTime = () => setProgress(a.duration ? a.currentTime / a.duration : 0);
+    const onEnd = () => setPlaying(false);
+    a.addEventListener("timeupdate", onTime);
+    a.addEventListener("ended", onEnd);
+    return () => {
+      a.removeEventListener("timeupdate", onTime);
+      a.removeEventListener("ended", onEnd);
+      a.pause();
+      ctxRef.current?.close();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!playing) return;
+    const c = canvas.current;
+    const g = c.getContext("2d");
+    const data = new Uint8Array(64);
+    let raf;
+    const draw = () => {
+      raf = requestAnimationFrame(draw);
+      const w = (c.width = c.clientWidth * 2), h = (c.height = c.clientHeight * 2);
+      g.clearRect(0, 0, w, h);
+      analyser.current?.getByteFrequencyData(data);
+      const n = 40, bw = w / n;
+      for (let i = 0; i < n; i++) {
+        const v = (data[i + 2] || 0) / 255;
+        const bh = Math.max(3, v * h * 0.95 * (0.7 + Math.random() * 0.3));
+        g.fillStyle = `rgba(143,255,217,${0.35 + v * 0.65})`;
+        g.fillRect(i * bw + bw * 0.2, (h - bh) / 2, bw * 0.6, bh);
+      }
+    };
+    draw();
+    return () => cancelAnimationFrame(raf);
+  }, [playing]);
+
+  const toggle = () => {
+    const a = audio.current;
+    if (!ctxRef.current) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) {
+        const ctx = new AC();
+        const srcNode = ctx.createMediaElementSource(a);
+        const an = ctx.createAnalyser();
+        an.fftSize = 128;
+        srcNode.connect(an);
+        an.connect(ctx.destination);
+        ctxRef.current = ctx;
+        analyser.current = an;
+      }
+    }
+    ctxRef.current?.resume();
+    if (playing) {
+      a.pause();
+      setPlaying(false);
+    } else {
+      if (a.ended || a.currentTime >= a.duration - 0.05) a.currentTime = 0;
+      a.play();
+      setPlaying(true);
+      setPlays((p) => p + 1);
+    }
+  };
+
+  return (
+    <div className="audio-log">
+      <audio ref={audio} src={src} preload="auto" />
+      <button className={`audio-btn ${playing ? "on" : ""}`} onClick={toggle} aria-label={playing ? "Pause" : "Play"}>
+        {playing ? "❚❚" : "▶"}
+      </button>
+      <div className="audio-wave">
+        <canvas ref={canvas} />
+        <div className="audio-progress" style={{ transform: `scaleX(${progress})` }} />
+      </div>
+      <div className="audio-plays">{plays > 0 ? `×${plays}` : ""}</div>
+    </div>
+  );
+}

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import './Auth.css';
 import API_BASE_URL from '../../config';
 
-const Auth = ({ onLogin }) => {
+const Auth = ({ onLogin, onOpenTutorial }) => {
   const [mode, setMode] = useState('register'); // 'register' | 'login' | 'admin'
   const [name, setName] = useState('');
   const [loginId, setLoginId] = useState('');
@@ -100,6 +100,12 @@ const Auth = ({ onLogin }) => {
         </h2>
         
         {error && <div className="auth-error">{error}</div>}
+
+        {onOpenTutorial && (
+          <button type="button" className="auth-btn tutorial-btn" onClick={onOpenTutorial}>
+            ▶ TRAINING ROOM (no login)
+          </button>
+        )}
 
         {mode === 'register' && (
           <form onSubmit={handleRegister}>

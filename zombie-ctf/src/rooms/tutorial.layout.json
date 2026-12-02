@@ -1,0 +1,65 @@
+{
+  "room": "tutorial",
+  "nodes": {
+    "entry": {
+      "position": [
+        -2.3,
+        1.6,
+        0.3
+      ],
+      "image": "/rooms/tutorial/entry.jpg"
+    },
+    "door": {
+      "position": [
+        2.6,
+        1.6,
+        -0.5
+      ],
+      "image": "/rooms/tutorial/door.jpg"
+    }
+  },
+  "hotspots": {
+    "keypad": {
+      "position": [
+        4.9,
+        1.4,
+        -1.25
+      ]
+    },
+    "beacon": {
+      "position": [
+        -4.85,
+        2.35,
+        -0.0
+      ]
+    },
+    "terminal": {
+      "position": [
+        1.4,
+        1.15,
+        -3.2
+      ]
+    },
+    "recorder": {
+      "position": [
+        2.25,
+        0.83,
+        -2.85
+      ]
+    },
+    "coldunit": {
+      "position": [
+        -2.6,
+        1.1,
+        -2.72
+      ]
+    },
+    "locker": {
+      "position": [
+        -0.14,
+        1.25,
+        2.9
+      ]
+    }
+  }
+}

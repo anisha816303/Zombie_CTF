@@ -1,0 +1,106 @@
+.settings-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(0, 0, 0, 0.55);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  animation: fadeIn 0.2s ease-out;
+}
+.settings {
+  width: 100%;
+  max-width: 480px;
+  background: #0b1210;
+  border-top: 1px solid rgba(143, 255, 217, 0.25);
+  border-radius: 16px 16px 0 0;
+  padding: 18px 16px calc(18px + env(safe-area-inset-bottom));
+  font-family: "Share Tech Mono", monospace;
+  color: #d9fff2;
+  animation: sheetUp 0.28s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+.settings-title {
+  font-size: 13px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #8fffd9;
+  margin: 2px 4px 12px;
+}
+.settings-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: rgba(143, 255, 217, 0.05);
+  border: 1px solid rgba(143, 255, 217, 0.12);
+  border-radius: 10px;
+  padding: 14px;
+  margin-bottom: 8px;
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+  text-align: left;
+  -webkit-tap-highlight-color: transparent;
+}
+.settings-row small {
+  display: block;
+  font-size: 12px;
+  color: rgba(217, 255, 242, 0.5);
+  margin-top: 2px;
+}
+.settings-row.danger {
+  color: #ff8a78;
+}
+.chev {
+  font-size: 22px;
+  opacity: 0.5;
+}
+.switch {
+  flex: 0 0 auto;
+  width: 46px;
+  height: 26px;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.15);
+  position: relative;
+  transition: background 0.2s;
+}
+.switch span {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.2s;
+}
+.switch.on {
+  background: #2fd3a0;
+}
+.switch.on span {
+  transform: translateX(20px);
+}
+.settings-done {
+  width: 100%;
+  margin-top: 6px;
+  padding: 14px;
+  border-radius: 10px;
+  border: 0;
+  background: #8fffd9;
+  color: #00130d;
+  font: inherit;
+  font-size: 16px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+@keyframes sheetUp {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+}
