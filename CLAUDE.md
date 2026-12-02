@@ -50,11 +50,22 @@ puzzles (colour matching etc.) may be replaced with better ones.
   in-game map.
 - **Tutorial room** is always available, before the game starts. It teaches gyro look-around,
   inspecting, moving between viewpoints, audio clues and key entry. (Built: see below.)
-- **Zombies:** everyone starts human. After a set number of rounds, one or a few become zombies
-  (the count scales with headcount, roughly 1 per 15). The co-creator's original idea is the core:
-  zombies complete their own tasks, and that makes the next human who finishes a clue get told
-  they're infected. Infection only happens through the game, never physical contact. Exact rules
-  are still TBD; propose them, don't assume.
+- **Zombies:** everyone starts human. After round 3 (configurable), max(1, round(n/15)) become
+  zombies. The co-creator's core idea is kept: a zombie completes a **hunger task** (learn another
+  team's door code, or the digit a named person carries), which earns a **bite**. The bitten human
+  turns the next time *their team solves something* (or at round end), so nobody knows who bit.
+  **Hive budget:** at most max(1, ceil(10% of living humans)) bites land per round for the whole pack.
+  **Votes** after every round once the outbreak has happened: the plurality (at least max(2, 15% of
+  voters)) is scanned. A zombie is quarantined (can't bite, hold doesn't count, keeps playing with
+  their team); a human means +5% needed in the finale.
+- **Finale (01:47 reversal):** every phone becomes a HOLD button. Needed = clamp(0.75 - 0.25*solveRate
+  + penalty, 0.5, 0.95) * active players, **capped at the number of active humans** (always winnable).
+  Only humans' holds count. Hold for 3 s within 2 min: humans win, else the Hive wins.
+- **One game at a time** (no "rooms"/lobbies). **Entry by ticket:** a separate `/#register` page
+  issues a 6-letter ticket; payment is offline; the host marks it paid in `/#host`; the phone
+  auto-joins once paid. Walk-ins get instant paid tickets. A new device with the same ticket takes over.
+- **Teammates are visible** in the 360° rooms as low-poly hazmat figures in team colour with name
+  tags; their helmets follow each player's real look direction.
 - **Less reading.** Use visuals, audio clues (deliberately distorted "recovered" recordings that
   are understandable after 2–3 listens) and short HyperFrames videos for key plot points, only
   where it helps. Voice and image models are available locally via Pinokio.
@@ -70,45 +81,52 @@ puzzles (colour matching etc.) may be replaced with better ones.
   heavy on venue Wi-Fi and mid-range phones, and VR cuts players off from each other.
 
 ## Workflow
-- Work on branch **`deayan`**. Claude commits; **the user pushes manually** (`git push -u origin deayan`).
+- Work directly on **`main`** (changed from `deayan`). Claude commits; **the user pushes manually**.
 - The co-creator deploys the branch as a test build. Feedback comes back over Remote Control and
   gets fixed fast.
 - Test without 15 people: build **bot players / a simulator** so 2 humans plus bots can play a
   full game.
 
 ## Status
-- [x] Visual test: Training Room (`#tutorial`), with gyro, hotspots, two viewpoints, a damaged
-      audio log and the keypad. Works with no server.
-- [ ] **Next (overnight build):** all puzzles and rooms in the new style. Round/group engine
-      (fixed per round, reshuffled, any headcount, per-group answers), key fragments across teams,
-      zombie phase, host controls, bots for testing, Cloudflare-ready build.
-- [ ] Endings (human and zombie), projector/host screen, cinematics.
+- [x] Visual test: Training Room (`#tutorial`).
+- [x] Full game (Dec 2026 overnight build): six Blender-rendered 360° rooms with role-based
+      puzzles, round/team engine, key fragments, zombies/hive/votes, finale, both endings,
+      registration + ticket check-in, host console, projector screen, bots, simulator, Kokoro voice
+      audio logs. Verified end to end in the browser and with `backend/test/simulate.js`.
+      See `GAME_GUIDE.md` (how it plays), `DEPLOY.md` (Render + Cloudflare + event night), `TESTING.md`.
+- [ ] Not yet: real-phone playtest with a group; HyperFrames cinematics for plot points; more
+      viewpoints per room; a zombie-only vent room; sound design (ambience, stingers).
 
-## Known problems in the original code (fix during the rebuild)
-- `zombie-ctf/backend/.env` with the **real MongoDB password is committed to git**. The owner
-  must rotate the Atlas password, set it as a Render env var and untrack the file. Don't delete
-  it without telling the user (pulling a delete removes her local copy).
-- Groups are formed by join order (`index % n` on the client), so friends who register together
-  end up grouped. Every group has the same answer.
-- Several rooms check answers on the phone (Sector B and Server Core send the answer themselves;
-  Sector B logs its code to the console).
-- The infection timer runs on the victim's phone, so locking the phone dodges it. Each zombie
-  vote can only happen once per game.
-- No endings on either path. The README says 1 patient zero; the code picks 5.
+## Known problems
+- **Still open:** `zombie-ctf/backend/.env` with the **real MongoDB password is committed to git**.
+  The owner must rotate the Atlas password, set it as a Render env var and untrack the file
+  (`git rm --cached`). Don't delete it without telling the user. Steps are in `DEPLOY.md`.
+- Fixed by the rebuild: grouping by join order, client-side answer checks, phone-side infection
+  timer, one-shot votes, missing endings. All answers are checked on the server; phones never
+  receive another role's data or any answer.
 
 ## Code map
-- `zombie-ctf/` is the Vite + React 19 frontend (three.js for 360° rooms).
-  - `src/App.jsx` is the scene router. `#tutorial` opens the training room with no login.
-  - `src/components/Panorama/` holds the reusable 360° viewer (`PanoramaViewer.jsx`) and the
-    gyro/permission helpers (`motion.js`).
-  - `src/components/Tutorial/` holds the training room, `AudioLog`, and a reusable `Keypad`.
-  - `src/components/Settings/` holds the hidden settings sheet (gyro/swipe toggle, recenter).
-  - `src/rooms/<room>.layout.json` holds node and hotspot positions, generated by Blender.
-  - `public/rooms/<room>/` holds panorama JPGs (4096×2048) and audio.
-  - The old 2D rooms (`Lab`, `SectorB`, `Archives`, `MedBay`, `ControlRoom`, `ServerCore`,
-    `VentilationShafts`, `BioWaste`) are still there untouched.
-- `zombie-ctf/backend/` is Express + Socket.io + Mongoose (`routes/auth.js`, `routes/puzzles.js`).
-- `zombie-ctf/scenes/` holds the Blender scene scripts and audio generators.
+- `zombie-ctf/` is the Vite + React 19 frontend (three.js for the 360° rooms). Pages are lazy-loaded.
+  - `src/App.jsx`: router. `/` game, `#register`, `#host`, `#screen`, `#tutorial`.
+  - `src/game/`: the player app.
+    - `Player.jsx`: join, lobby, briefing, keys/door, solved, intermission (outbreak, vote), finale, ending, menu, Hive panel.
+    - `RoomScene.jsx`: one 360° room: role card, HUD, compass, panels, hints, avatars.
+    - `Panels.jsx`: hotspot sheets (text, locked "who can read this", tables, audio, keypad, ECG, waves, dials, breaker).
+    - `decals.js`: runtime canvas textures drawn onto room surfaces (per-team and per-role content).
+    - `avatars.js`: hazmat teammate figures. `net.js`: socket, `usePlayer`, clock helpers. `layouts.js`.
+  - `src/pages/`: `Register.jsx`, `Host.jsx` (check-in, game, teams, players, log), `Screen.jsx` (projector).
+  - `src/components/Panorama/PanoramaViewer.jsx`: 360° viewer (gyro/swipe, hotspots, decals, avatars, look sync).
+  - `src/components/Tutorial/`: training room, `AudioLog` (with transcript fallback), `Keypad`.
+  - `src/rooms/<room>.layout.json`: nodes, hotspots, decal anchors, avatar spots (written by Blender).
+  - `public/rooms/<room>/main.jpg`: panoramas. `public/audio/`: damaged voice logs. `public/_redirects`: SPA routing.
+  - `legacy/`: the original 2D game, untouched, excluded from lint and the build.
+- `zombie-ctf/backend/`: Express + Socket.io (CommonJS).
+  - `server.js`: REST (`/api/health`, `/api/register`, `/api/host`) + socket events (join, act, look, screen, host).
+  - `game/engine.js`: the single game: phases, teams, keys, roles, bots, zombies, votes, finale, views (player/screen/host).
+  - `game/puzzles/*.js`: one file per room: roles, `generate(rng)` per-team answers, `view(v, roles)`, `check`.
+  - `game/content.js`: briefing, outbreak, endings, team names. `game/store.js`: Mongo, or file (`--file-store`, `STORE_FILE`).
+  - `test/simulate.js`: full-game end-to-end test.
+- `zombie-ctf/scenes/`: Blender scene scripts (`station.py` kit + one per room, `render_all.sh`) and audio generators.
 
 ### Making or changing a 360° room
 1. Write `scenes/<room>.py`, using `scenes/tutorial_room.py` as the template. It builds geometry
@@ -123,11 +141,19 @@ puzzles (colour matching etc.) may be replaced with better ones.
    already converted.
 5. Dev helper: in `npm run dev`, `window.__look("<hotspot label>")` points the camera at a hotspot.
 
+### Rendering rooms
+`bash scenes/render_all.sh [--preview] [rooms...]` renders and converts with a bloom pass (the ffmpeg
+filter must start with `format=gbrp`, or the image turns purple). `--layout-only` rewrites just the
+layout JSON (fast). Avatar spots are chosen in Blender to stay out of sight lines to clues.
+
 ### Audio clues
-`scenes/make_tutorial_audio.ps1` uses Windows TTS (placeholder) and an ffmpeg damage chain
-(band-pass, bitcrush, crackle, dropouts, wobble). Swap in Pinokio voices for the real game.
+Game logs: `scenes/make_audio_kokoro.py` (run with Pinokio's Kokoro Python, offline, voice `bf_emma`)
+writes clean WAVs, then `scenes/make_audio.ps1` damages them into `public/audio/`. The lab element
+sets must match `AUDIO_SETS` in `backend/game/puzzles/lab.js`. Dropouts are kept away from the key
+words. The tutorial log still uses `scenes/make_tutorial_audio.ps1` (Windows TTS).
 
 ## Running and testing
-See `TESTING.md`. Short version: `cd zombie-ctf && npm install && npm run dev` (PC), or
-`npm run phone` (HTTPS on your Wi-Fi, needed for gyro on phones). VS Code "Live Server" does
-**not** work: this is a Vite/React app and must be run through Vite.
+See `TESTING.md`. Short version: `npm run local` in `zombie-ctf/backend` (file store, host key
+`chrysalis`), then `npm run dev` or `npm run phone` in `zombie-ctf` (Vite proxies `/api` and
+`/socket.io` to :5000, so phones need only the one address). Never test against the real Atlas DB.
+Never run two local servers on the same store file (use `STORE_FILE` for the second).

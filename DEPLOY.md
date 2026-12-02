@@ -1,0 +1,149 @@
+# Deploying Zombie CTF (all free) and running event night
+
+Three pieces:
+
+| Piece | Where | Cost |
+|---|---|---|
+| Game server (Express + Socket.io) | **Render** web service, free | ₹0 |
+| Database (registrations + live game state) | **MongoDB Atlas** M0 | ₹0 |
+| Website (phones, host, projector, registration) | **Cloudflare Pages** | ₹0 |
+
+Vercel's free plan is non-commercial, and this is a paid event, so the website moves to Cloudflare Pages.
+
+---
+
+## ⚠️ First: rotate the MongoDB password (5 minutes)
+
+`zombie-ctf/backend/.env` with the **real Atlas password** is committed to git, so anyone who can
+see the repo can read it. Do this before anything else:
+
+1. MongoDB Atlas → **Database Access** → your user → **Edit** → **Edit Password** → generate a new one.
+2. Build the new connection string (same as before, new password).
+3. Put it **only** in Render's environment variables (below), never in a file in git.
+4. Stop tracking the file and keep your local copy:
+   ```powershell
+   git rm --cached zombie-ctf/backend/.env
+   ```
+   Then add `.env` to `zombie-ctf/backend/.gitignore` and commit. (`--cached` keeps the file on
+   your disk. Anyone pulling will lose their copy, so tell your co-creator first.)
+
+---
+
+## 1 · Game server on Render
+
+Render dashboard → **New → Web Service** → connect the GitHub repo.
+
+| Setting | Value |
+|---|---|
+| Branch | `main` |
+| Root directory | `zombie-ctf/backend` |
+| Runtime | Node |
+| Build command | `npm install` |
+| Start command | `npm start` |
+| Instance type | Free |
+
+**Environment variables:**
+
+| Key | Value |
+|---|---|
+| `MONGO_URI` | your Atlas connection string (with the new password) |
+| `HOST_KEY` | a password for the host console. **Not** the default `chrysalis`. |
+| `NODE_VERSION` | `22` |
+
+Deploy. Open `https://<your-service>.onrender.com/api/health`. You should see
+`{"ok":true,"phase":"lobby",...,"store":"mongo"}`. If it says `"store":"file"`, `MONGO_URI` is missing.
+
+In Atlas → **Network Access**, allow `0.0.0.0/0` (Render's free IPs change).
+
+### Render's free server sleeps
+It sleeps after ~15 minutes with no traffic, and the first request then takes ~30–60 s.
+
+- **Before doors open:** open `/api/health` yourself 10 minutes early.
+- **Better:** a free pinger such as cron-job.org or UptimeRobot hitting `/api/health` every 10 minutes
+  on event day. Live games keep it awake anyway (phones stay connected).
+- If it restarts mid-game, nothing is lost. The whole game state is saved to MongoDB within a second
+  of every change and reloads on start. Phones reconnect by themselves.
+
+---
+
+## 2 · Website on Cloudflare Pages
+
+Cloudflare dashboard → **Workers & Pages → Create → Pages → Connect to Git** → pick the repo.
+
+| Setting | Value |
+|---|---|
+| Production branch | `main` |
+| Framework preset | None (or Vite) |
+| Root directory | `zombie-ctf` |
+| Build command | `npm run build` |
+| Build output directory | `dist` |
+
+**Environment variables** (Settings → Variables, for Production *and* Preview):
+
+| Key | Value |
+|---|---|
+| `VITE_API_URL` | `https://<your-service>.onrender.com` (no trailing slash) |
+| `NODE_VERSION` | `22` |
+
+`public/_redirects` is already there, so every URL serves the app.
+
+You get `https://<project>.pages.dev`. A custom domain is optional and free if you own one.
+
+### The links
+| Link | Who | What |
+|---|---|---|
+| `https://<site>/#register` | public: share on Instagram/WhatsApp | Sign up, get a ticket |
+| `https://<site>/` | players on the night | Type ticket, play |
+| `https://<site>/#tutorial` | anyone, anytime | Training Room (no server needed) |
+| `https://<site>/#host` | you | Check-in, game control, answers |
+| `https://<site>/#screen` | projector / TV | Public big screen |
+
+Gyro needs HTTPS. Pages gives you that automatically.
+
+---
+
+## 3 · Event-night checklist
+
+**The day before**
+- [ ] Cloudflare and Render both deployed from the latest `main`.
+- [ ] `/api/health` shows `"store":"mongo"`.
+- [ ] Open `/#host`, log in with your `HOST_KEY`, and check the Check-in tab shows registrations.
+- [ ] Dry run: in the Game tab press **+8 bots**, start, play a round on your phone, then **Reset game + clear players**.
+- [ ] Settings: team size 4, outbreak after round 3, round 20 min, vote 60 s, finale 120 s.
+
+**At the venue (45 min before)**
+- [ ] Venue Wi-Fi works on a phone. Have a mobile hotspot as backup.
+- [ ] Wake Render: open `/api/health`.
+- [ ] Projector on `/#screen` (full screen: F11). Laptop or second phone on `/#host`.
+- [ ] Put the game link on the projector lobby or on a printed card.
+
+**Doors**
+- [ ] Check-in tab: search the name/phone/ticket → **Mark paid** → the ticket shows big, show it to them.
+- [ ] Walk-ins: name → **Create paid ticket**.
+- [ ] Tell everyone: "Open the link, enter your ticket, then do the Training Room."
+
+**Game**
+- [ ] **▶ START BRIEFING** when most are in. Late arrivals can still join: mid-round they're added to the smallest team (with a role), otherwise they're in from the next round.
+- [ ] Use **NEXT** to move phases. Teams tab: **Give hint** or **Force ▶** for stuck teams.
+- [ ] After the game, close registrations (Check-in tab) and **Reset** before the next session.
+
+---
+
+## Running a second session the same night
+**Reset game + clear players** (registrations stay). Mark the new batch paid as they arrive.
+Tickets from the first session still work if those people play again.
+
+---
+
+## Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| Phone says "No response from the station server" | Render is asleep or restarting. Wait 30–60 s, it reconnects itself. |
+| "Your ticket isn't activated yet" | Mark it paid in Check-in. The phone opens by itself within ~4 s. |
+| Someone's phone died | They log in on any phone with the same ticket. The old session is replaced. |
+| A team is stuck at the door because a fragment holder left | Teams tab → **Force ▶** (skips the door). |
+| A team is stuck in a room | **Give hint**, then **Force ▶** (marks it solved). |
+| The audio clue won't play (bad Wi-Fi) | The Listener's panel shows a recovered transcript automatically. |
+| Gyro doesn't move the view | ☰ → Controls → switch to swipe. iPhone: they must tap "Enter room" so iOS can ask for motion permission. |
+| The projector shows "Connecting…" | Check the Pages env var `VITE_API_URL` and redeploy if you changed it. |
