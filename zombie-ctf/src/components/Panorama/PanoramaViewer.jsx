@@ -252,7 +252,14 @@ const PanoramaViewer = forwardRef(function PanoramaViewer(
       const looks = dataRef.current.peerLooks?.current || {};
       for (const [id, av] of Object.entries(T.avatars)) {
         const l = looks[id];
-        if (l) { av.userData.targetYaw = l.yaw; av.userData.targetPitch = l.pitch; }
+        const u = av.userData;
+        if (l) { u.targetYaw = l.yaw; u.targetPitch = l.pitch; }
+        else if (u.placed) {
+          // no live look data (bots, or someone who hasn't moved yet): idle glance around
+          if (u.home == null) u.home = u.body.rotation.y;
+          u.targetYaw = u.home + Math.sin(tsec * 0.23 + u.phase) * 0.9 + Math.sin(tsec * 0.61 + u.phase * 2) * 0.25;
+          u.targetPitch = Math.sin(tsec * 0.17 + u.phase) * 0.25;
+        }
         animateAvatar(av, tsec);
       }
       renderer.render(scene, camera);
@@ -446,8 +453,12 @@ const PanoramaViewer = forwardRef(function PanoramaViewer(
       let av = T.avatars[w.id];
       if (!av) { av = makeAvatar(w.name, w.color); T.avatars[w.id] = av; T.objects.add(av); }
       av.position.set(...w.spot).sub(np);
-      av.userData.body.rotation.y = Math.atan2(-av.position.x, -av.position.z);
-      av.userData.targetYaw = av.userData.targetYaw || av.userData.body.rotation.y;
+      if (!av.userData.placed) {
+        // face the viewer (the visor is on local -Z)
+        av.userData.body.rotation.y = Math.atan2(av.position.x, av.position.z);
+        av.userData.yaw = av.userData.targetYaw = av.userData.body.rotation.y;
+        av.userData.placed = true;
+      }
     }
   }, [avatarKey, nodes, nodeId]);
 

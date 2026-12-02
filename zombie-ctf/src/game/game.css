@@ -204,3 +204,18 @@ html, body { background: #000; margin: 0; overscroll-behavior: none; }
 .seg button.on { background: #ff9a28; color: #000; }
 .dials .btn-primary { margin-top: 16px; width: 100%; }
 .breaker { text-align: center; }
+.muted.pulse { animation: fade 1.6s ease-in-out infinite; }
+@keyframes fade { 50% { opacity: 0.45; } }
+
+/* room role card: the overlay scrolls (not the card), starts at the top, never wider than the phone */
+.room-root { position: fixed; inset: 0; }
+.room-root .tut-intro { position: fixed; overflow-y: auto; align-items: flex-start; padding: 18px 14px calc(18px + env(safe-area-inset-bottom)); }
+.room-root .role-card { max-height: none; overflow: visible; margin: auto 0; box-sizing: border-box; }
+.room-root .your-role { text-align: left; }
+.room-root .role-icons { font-size: 26px; flex: none; max-width: 40%; line-height: 1.2; word-break: break-all; }
+.team-roles .tm span:first-child { white-space: nowrap; }
+.team-roles .tm .muted { text-align: right; }
+.room-root .tut-intro.resume { align-items: center; }
+.audio-broken { flex-basis: 100%; margin-top: 8px; font-size: 13px; color: #ffd8a8; }
+.audio-log { flex-wrap: wrap; }
+.round-head h2 { font-size: clamp(20px, 6.4vw, 28px); overflow-wrap: anywhere; }

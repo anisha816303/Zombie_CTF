@@ -27,7 +27,7 @@ app.post("/api/register", async (req, res) => {
   const ip = req.headers["x-forwarded-for"]?.split(",")[0] || req.socket.remoteAddress;
   const list = (hits.get(ip) || []).filter((t) => Date.now() - t < 10 * 60000);
   const local = /^(::1|127\.|::ffff:127\.)/.test(ip || "");
-  if (!local && list.length >= 20) return res.status(429).json({ error: "Too many registrations from this network. Try again later." });
+  if (!local && list.length >= 60) return res.status(429).json({ error: "Too many registrations from this network. Try again later." });
   list.push(Date.now()); hits.set(ip, list);
   const r = await engine.register(req.body || {});
   if (r.error) return res.status(400).json(r);

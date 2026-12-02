@@ -70,7 +70,7 @@ export default function Panel({ panel, room, live, onSolved }) {
         <div>
           <div className="sheet-kicker">{panel.label} · damaged</div>
           <p className="sheet-text">{panel.text}</p>
-          <AudioLog src={panel.src} />
+          <AudioLog src={panel.src} fallback={panel.fallback} />
         </div>
       );
     case "keypad":

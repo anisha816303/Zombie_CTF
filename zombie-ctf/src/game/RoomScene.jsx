@@ -6,7 +6,11 @@ import { getSocket, useNow, fmtLeft } from "./net";
 import { getLayout } from "./layouts";
 
 
-const seenIntro = new Set(); // per page-load: show the role card once per room
+// show the role card once per room, even across reloads (but the "Enter room" tap is still needed for motion permission on iOS)
+const seenIntro = {
+  has: (k) => { try { return sessionStorage.getItem("zctf.intro") === k; } catch { return false; } },
+  add: (k) => { try { sessionStorage.setItem("zctf.intro", k); } catch { /* private mode */ } },
+};
 
 export default function RoomScene({ state, peerLooks, live, onMenu }) {
   const room = state.room;
@@ -15,7 +19,7 @@ export default function RoomScene({ state, peerLooks, live, onMenu }) {
   const now = useNow(1000);
   const viewer = useRef(null);
   const introKey = `${state.round}|${room.id}`;
-  const [intro, setIntro] = useState(!seenIntro.has(introKey));
+  const [intro, setIntro] = useState(seenIntro.has(introKey) ? "resume" : "full");
   const [open, setOpen] = useState(null);
   const [showHints, setShowHints] = useState(false);
   const [bearing, setBearing] = useState(0);
@@ -40,7 +44,9 @@ export default function RoomScene({ state, peerLooks, live, onMenu }) {
   const avatars = useMemo(() => {
     if (!layout?.spots) return [];
     const others = team.members.filter((m) => m.id !== me);
-    return others.map((m, i) => ({ id: m.id, name: m.name.replace(" (bot)", ""), color: team.color, spot: layout.spots[i % layout.spots.length] }));
+    // spots are pre-chosen in Blender to avoid sight lines to clues; fill comfortable mid-distance ones first
+    const spots = [...layout.spots].sort((a, b) => Math.abs(Math.hypot(a[0], a[2]) - 2.7) - Math.abs(Math.hypot(b[0], b[2]) - 2.7));
+    return others.map((m, i) => ({ id: m.id, name: m.name.replace(" (bot)", ""), color: team.color, spot: spots[i % spots.length] }));
   }, [layout, team.members, team.color, me]);
 
   const onLook = useCallback(({ yaw, pitch, bearing: b }) => {
@@ -119,7 +125,16 @@ export default function RoomScene({ state, peerLooks, live, onMenu }) {
         </>
       )}
 
-      {intro && (
+      {intro === "resume" && (
+        <div className="tut-intro resume">
+          <div className="intro-card">
+            <div className="intro-kicker" style={{ color: team.color }}>Round {state.round} · {room.title}</div>
+            <p>Reconnected. Your team is still in here.</p>
+            <button className="btn-primary" onClick={enter}>Back into the room</button>
+          </div>
+        </div>
+      )}
+      {intro === "full" && (
         <div className="tut-intro">
           <div className="intro-card role-card">
             <div className="intro-kicker" style={{ color: team.color }}>Round {state.round} · {room.title}</div>

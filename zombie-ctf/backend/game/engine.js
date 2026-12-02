@@ -692,7 +692,12 @@ class Engine {
       outbreak: S.outbreakDone, anomalies: S.outbreakDone ? this.zombies().length : 0,
       contained: Object.values(S.players).filter((p) => p.status === "contained").length,
       playerCount: Object.keys(S.players).length,
-      cure: S.possibleTotal ? Math.round((S.solvedTotal / S.possibleTotal) * 100) : 0,
+      // progress toward the full ARC-7 batch: rooms cleared vs every room still to be played
+      cure: (() => {
+        const left = Math.max(0, S.config.rounds.length - S.round) * Math.max(1, S.teams.length);
+        const total = S.possibleTotal + left;
+        return total ? Math.round((S.solvedTotal / total) * 100) : 0;
+      })(),
     };
   }
 

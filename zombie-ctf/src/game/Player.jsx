@@ -11,7 +11,7 @@ export default function Player() {
   const { state, status } = P;
   const [menu, setMenu] = useState(false);
 
-  if (status === "idle" || (status === "error" && !state)) return <Join onJoin={P.login} error={P.error} />;
+  if (status === "idle" || (status === "error" && !state)) return <Join onJoin={P.login} error={P.error} waiting={P.errorCode === "unpaid"} initial={P.ticket} />;
   if (status === "kicked")
     return (
       <Shell>
@@ -65,8 +65,8 @@ function TopBar({ state, onMenu }) {
 }
 
 // ── join ───────────────────────────────────────────────────────────────
-function Join({ onJoin, error }) {
-  const [t, setT] = useState("");
+function Join({ onJoin, error, waiting, initial }) {
+  const [t, setT] = useState(initial || "");
   return (
     <Shell className="join">
       <div className="brand">
@@ -79,6 +79,7 @@ function Join({ onJoin, error }) {
         <input className="ticket-input" value={t} onChange={(e) => setT(e.target.value.toUpperCase())} placeholder="e.g. K7QH2M" autoCapitalize="characters" autoComplete="off" maxLength={9} />
         <button className="btn-primary" type="submit">Enter the station</button>
         {error && <p className="err">{error}</p>}
+        {waiting && <p className="muted small pulse">Waiting for the desk… this opens by itself once you're checked in.</p>}
         <p className="muted small">You get your code when you register. It's activated at the check-in desk once you've paid.</p>
       </form>
       <a className="btn-ghost link-btn" href="#tutorial">▶ Training room (no ticket needed)</a>
@@ -205,6 +206,7 @@ function Solved({ state }) {
       <div className="card">
         <div className="kicker">{left.length ? `${left.length} team${left.length > 1 ? "s" : ""} still working` : "Every team is through!"}</div>
         <TeamsBoard teams={state.teams} />
+        {left.length === 0 && <p className="small muted pulse">Station debrief in a few seconds. Look up at the big screen.</p>}
         {left.length > 0 && <p className="small">Go help them. Teach the <b>method</b>: their answer is different from yours, so shouting yours won't work. Their door keys might be in your pocket too.</p>}
       </div>
       {state.carrying?.some((c) => !c.done) && (

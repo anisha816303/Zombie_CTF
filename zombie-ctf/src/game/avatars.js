@@ -83,7 +83,17 @@ export function animateAvatar(a, t) {
   while (dy < -Math.PI) dy += 2 * Math.PI;
   u.yaw += dy * k;
   u.pitch += (u.targetPitch - u.pitch) * k;
-  u.head.rotation.set(Math.max(-0.7, Math.min(0.7, u.pitch)), u.yaw - u.body.rotation.y, 0, "YXZ");
+  // the head turns up to ~70°; past that the whole body shuffles round to follow
+  let rel = u.yaw - u.body.rotation.y;
+  while (rel > Math.PI) rel -= 2 * Math.PI;
+  while (rel < -Math.PI) rel += 2 * Math.PI;
+  const LIM = 1.2;
+  if (Math.abs(rel) > LIM) {
+    const push = (Math.abs(rel) - LIM) * Math.sign(rel);
+    u.body.rotation.y += push * 0.15;
+    rel -= push * 0.15;
+  }
+  u.head.rotation.set(Math.max(-0.7, Math.min(0.7, u.pitch)), Math.max(-LIM, Math.min(LIM, rel)), 0, "YXZ");
   const b = Math.sin(t * 1.6 + u.phase);
   u.body.position.y = b * 0.012;
   u.armL.rotation.x = b * 0.06;

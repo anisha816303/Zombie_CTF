@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
 
 // Plays a (deliberately damaged) audio log with a live waveform.
-export default function AudioLog({ src }) {
+// `fallback`: text shown if the file can't load (venue Wi-Fi), so a puzzle never dead-ends.
+export default function AudioLog({ src, fallback }) {
   const audio = useRef(null);
   const canvas = useRef(null);
   const ctxRef = useRef(null);
@@ -9,14 +10,18 @@ export default function AudioLog({ src }) {
   const [playing, setPlaying] = useState(false);
   const [progress, setProgress] = useState(0);
   const [plays, setPlays] = useState(0);
+  const [broken, setBroken] = useState(false);
 
   useEffect(() => {
     const a = audio.current;
     const onTime = () => setProgress(a.duration ? a.currentTime / a.duration : 0);
     const onEnd = () => setPlaying(false);
     a.addEventListener("timeupdate", onTime);
+    const onErr = () => { setBroken(true); setPlaying(false); };
     a.addEventListener("ended", onEnd);
+    a.addEventListener("error", onErr);
     return () => {
+      a.removeEventListener("error", onErr);
       a.removeEventListener("timeupdate", onTime);
       a.removeEventListener("ended", onEnd);
       a.pause();
@@ -68,7 +73,7 @@ export default function AudioLog({ src }) {
       setPlaying(false);
     } else {
       if (a.ended || a.currentTime >= a.duration - 0.05) a.currentTime = 0;
-      a.play();
+      a.play().catch(() => {});
       setPlaying(true);
       setPlays((p) => p + 1);
     }
@@ -85,6 +90,12 @@ export default function AudioLog({ src }) {
         <div className="audio-progress" style={{ transform: `scaleX(${progress})` }} />
       </div>
       <div className="audio-plays">{plays > 0 ? `×${plays}` : ""}</div>
+      {broken && (
+        <div className="audio-broken">
+          The recording won't load on this connection. Transcript recovered instead:
+          {fallback ? <b> {fallback}</b> : " ask the host to check the station server."}
+        </div>
+      )}
     </div>
   );
 }

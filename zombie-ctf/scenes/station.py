@@ -726,7 +726,7 @@ def _render_settings(exposure, samples):
     scene.view_settings.exposure = exposure
 
 
-def _spots(nodes, rx, ry, want=8, min_d=1.3, max_d=3.4):
+def _spots(nodes, rx, ry, want=10, min_d=1.5, max_d=3.8):
     """Floor points with clear sight lines from every node (for avatars)."""
     dg = bpy.context.evaluated_depsgraph_get()
     cands = []
@@ -766,6 +766,26 @@ def _spots(nodes, rx, ry, want=8, min_d=1.3, max_d=3.4):
                 cands.append(p)
             y += step
         x += step
+    # keep spots out of the sight line to anything players must inspect
+    c0 = Vector(list(nodes.values())[0])
+    # targets: (point, half-width in metres)
+    targets = [(Vector(h), 0.25) for h in HOTSPOTS.values()] +               [(Vector((a["position"][0], -a["position"][2], a["position"][1])), a["size"][0] / 2) for a in ANCHORS.values()]
+    def _bear(v): return math.atan2(v.y - c0.y, v.x - c0.x)
+    def _flat(v): return max(0.01, math.hypot(v.x - c0.x, v.y - c0.y))
+    def _blocks(p):
+        dp = _flat(p)
+        top = math.atan2(1.95 - c0.z, dp)  # elevation of the avatar's head as seen from the camera
+        for t, hw in targets:
+            dt = _flat(t)
+            if dp >= dt: continue
+            if math.atan2(t.z - c0.z, dt) > top + 0.06: continue  # target is above their head
+            d = abs(_bear(p) - _bear(t))
+            if d > PI: d = 2 * PI - d
+            if d < math.atan2(0.38, dp) + math.atan2(hw, dt) + 0.05: return True
+        return False
+    clear = [p for p in cands if not _blocks(p)]
+    print(f"[spots] {len(clear)}/{len(cands)} clear of sight lines")
+    if len(clear) >= 4: cands = clear
     # farthest-point sampling for a spread
     picked = []
     if cands:
@@ -774,7 +794,7 @@ def _spots(nodes, rx, ry, want=8, min_d=1.3, max_d=3.4):
         picked.append(cands[0])
         while len(picked) < want and len(picked) < len(cands):
             best = max(cands, key=lambda p: min((p - q).length for q in picked))
-            if min((best - q).length for q in picked) < 0.7:
+            if min((best - q).length for q in picked) < 0.65:
                 break
             picked.append(best)
     print(f"[spots] {len(cands)} candidates, picked {len(picked)}")

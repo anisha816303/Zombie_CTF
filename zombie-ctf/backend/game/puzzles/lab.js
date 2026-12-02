@@ -42,7 +42,7 @@ module.exports = {
       decals,
       panels: {
         recorder: has("listener")
-          ? { label: "Marsh's recorder", kind: "audio", src: `/audio/marsh_lab_${v.audio}.mp3`, text: "Play it loud so your team hears. It's damaged: listen 2–3 times." }
+          ? { label: "Marsh's recorder", kind: "audio", src: `/audio/marsh_lab_${v.audio}.mp3`, fallback: `“…only three vials are still stable. ${AUDIO_SETS[v.audio].join(", then ")}. In that order…”`, text: "Play it loud so your team hears. It's damaged: listen 2–3 times." }
           : { label: "Marsh's recorder", kind: "locked", role: "listener", text: "The recorder only answers to the Listener's badge. Gather round when they play it." },
         whiteboard: has("chemist")
           ? { label: "Batch index", kind: "table", title: "BATCH INDEX", rows: ELEMENTS.map((e) => [e, v.index[e]]) }

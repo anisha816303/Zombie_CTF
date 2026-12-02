@@ -12,6 +12,7 @@ export default function Host() {
   const [v, setV] = useState(null);
   const [tab, setTab] = useState("checkin");
   const [toast, setToast] = useState(null);
+  useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(null), 4000); return () => clearTimeout(t); }, [toast]);
 
   useEffect(() => {
     const s = getSocket();
@@ -32,7 +33,12 @@ export default function Host() {
     if (r.ok) { localStorage.setItem(KEY, key); setAuthed(true); setErr(null); } else setErr(r.error);
   };
   const H = async (msg) => {
-    const r = await emitAck("hostAct", msg);
+    let r = await emitAck("hostAct", msg);
+    if (r.error === "Not host" && localStorage.getItem(KEY)) {
+      // socket reconnected without host rights (server restart, network blip): re-auth and retry once
+      const a = await emitAck("host", { key: localStorage.getItem(KEY) });
+      if (a.ok) r = await emitAck("hostAct", msg);
+    }
     if (r.error) setToast("⚠ " + r.error);
     else if (msg.type === "walkin" && r.ticket) setToast(`Walk-in ticket: ${r.ticket}`);
     return r;

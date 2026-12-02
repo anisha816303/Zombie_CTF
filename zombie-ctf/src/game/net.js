@@ -44,11 +44,14 @@ export function usePlayer() {
   const [state, setState] = useState(null);
   const [status, setStatus] = useState(ticket ? "joining" : "idle"); // idle | joining | in | error | kicked
   const [error, setError] = useState(null);
+  const [errorCode, setErrorCode] = useState(null);
   const [ping, setPing] = useState(null);
   const [connected, setConnected] = useState(true);
   const peerLooks = useRef({});
   const live = useRef({ wave: null });
   const ticketRef = useRef(ticket);
+  const retryRef = useRef(false);
+  useEffect(() => { retryRef.current = status === "error" && errorCode === "unpaid"; }, [status, errorCode]);
   useEffect(() => { ticketRef.current = ticket; }, [ticket]);
 
   useEffect(() => {
@@ -57,8 +60,8 @@ export function usePlayer() {
       const t = ticketRef.current;
       if (!t) return;
       s.emit("join", { ticket: t }, (r) => {
-        if (r?.ok) { setStatus("in"); setError(null); if (r.serverNow) clockOffset = r.serverNow - Date.now(); }
-        else { setStatus("error"); setError(r?.message || "Could not join"); }
+        if (r?.ok) { setStatus("in"); setError(null); setErrorCode(null); if (r.serverNow) clockOffset = r.serverNow - Date.now(); }
+        else { setStatus("error"); setError(r?.message || "Could not join"); setErrorCode(r?.error || null); }
       });
     };
     const onState = (st) => { setState(st); if (st.room?.wave && !live.current.wave) live.current.wave = st.room.wave; };
@@ -76,7 +79,10 @@ export function usePlayer() {
     s.on("pinged", onPing);
     s.on("kicked", onKicked);
     if (s.connected) join();
+    // Waiting at the check-in desk: keep retrying so the phone opens the moment the ticket is marked paid.
+    const retry = setInterval(() => { if (s.connected && retryRef.current) join(); }, 4000);
     return () => {
+      clearInterval(retry);
       s.off("connect", onConnect); s.off("disconnect", onDisconnect); s.off("state", onState); s.off("live", onLive);
       s.off("peerLook", onPeer); s.off("pinged", onPing); s.off("kicked", onKicked);
     };
@@ -89,13 +95,13 @@ export function usePlayer() {
     setTicket(clean);
     const s = getSocket();
     if (s.connected) s.emit("join", { ticket: clean }, (r) => {
-      if (r?.ok) { setStatus("in"); setError(null); } else { setStatus("error"); setError(r?.message || "Could not join"); }
+      if (r?.ok) { setStatus("in"); setError(null); setErrorCode(null); } else { setStatus("error"); setError(r?.message || "Could not join"); setErrorCode(r?.error || null); }
     });
   }, []);
   const logout = useCallback(() => { saveTicket(""); setTicket(""); setState(null); setStatus("idle"); }, []);
   const rejoin = useCallback(() => { setStatus("joining"); const s = getSocket(); s.emit("join", { ticket: ticketRef.current }, (r) => setStatus(r?.ok ? "in" : "error")); }, []);
 
-  return { ticket, state, status, error, login, logout, rejoin, ping, clearPing: () => setPing(null), peerLooks, live, connected };
+  return { ticket, state, status, error, errorCode, login, logout, rejoin, ping, clearPing: () => setPing(null), peerLooks, live, connected };
 }
 
 // Ticking clock for countdowns
