@@ -11,7 +11,7 @@ module.exports = {
   ],
   outbreak: {
     title: "BIOMETRIC ANOMALIES DETECTED",
-    text: "As the archive finishes loading, the scanners flag it: the vector is already inside your group. Some of you have turned. They look like you. They talk like you. They want what you want… until the hunger starts.",
+    text: "The station scanners finish their sweep and flag it: the vector is already inside your group. Some of you have turned. They look like you. They talk like you. They want what you want… until the hunger starts.",
   },
   zombieWelcome:
     "Your skin is cold. Your thoughts feel… clearer. You are INFECTED. Tell no one. Keep playing with your team, but you work for the Hive now. Open the Hive panel (the ☰ menu) when nobody's looking.",

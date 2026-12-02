@@ -1,6 +1,6 @@
 /*
   End-to-end simulation against a running server (use a local file-store server!):
-    PORT=5055 HOST_KEY=test node server.js --file-store
+    PORT=5055 HOST_KEY=test STORE_FILE=.data/sim.json node server.js --file-store
     node test/simulate.js http://localhost:5055 test
   Registers 3 humans, pays 2, joins them, adds bots, then plays every round by reading the
   answers from the host view (the "cheat" view) and submitting them as players.

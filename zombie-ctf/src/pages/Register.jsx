@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import API_BASE_URL from "../config";
+import "../components/Tutorial/TutorialRoom.css";
 import "../game/game.css";
 
 // Public sign-up page. Not connected to the game: it only creates a ticket code.

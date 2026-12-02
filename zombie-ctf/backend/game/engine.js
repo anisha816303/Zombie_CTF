@@ -46,6 +46,7 @@ function freshState(keep = {}) {
     possibleTotal: 0,
     penalty: 0,
     outbreakDone: false,
+    outbreakRound: null,
     zombie: { tasks: {}, bites: {}, pending: [] },
     vote: null,
     finale: null,
@@ -108,6 +109,9 @@ class Engine {
   humans(t) { return t.members.filter((m) => !this.S.players[m]?.bot); }
   activePlayers() { return Object.values(this.S.players).filter((p) => p.status !== "contained" && this.connected(p.id)); }
   zombies() { return Object.values(this.S.players).filter((p) => p.status === "zombie"); }
+  // Hive hunger: only so many bites can land per round, so the infection grows steadily instead of doubling.
+  biteBudget() { return Math.max(1, Math.ceil(Object.values(this.S.players).filter((p) => p.status === "human").length * 0.1)); }
+  bitesLeft() { return Math.max(0, this.biteBudget() - (this.S.zombie.marked || 0)); }
 
   // ── registrations / check-in ─────────────────────────────────────────
   newTicket() {
@@ -332,6 +336,7 @@ class Engine {
     // zombie hunger tasks
     S.zombie.tasks = {};
     S.zombie.bites = {};
+    S.zombie.marked = 0;
     if (S.outbreakDone) for (const z of this.zombies()) this.assignTask(z.id);
     S.possibleTotal += S.teams.length;
     this.log(`Round ${n}: ${this.puzzle().title} · ${S.teams.length} teams`, "phase");
@@ -364,8 +369,8 @@ class Engine {
     S.phaseStartedAt = now();
     S.phaseEndsAt = null;
     for (const t of S.teams) { t.live.holding = {}; t.live.holdStart = null; }
-    if (S.round === S.config.outbreakAfter && !S.outbreakDone) this.outbreak();
-    else if (S.outbreakDone && S.round > S.config.outbreakAfter) this.openVote();
+    if (S.round >= S.config.outbreakAfter && !S.outbreakDone) { S.outbreakRound = S.round; this.outbreak(); }
+    else if (S.outbreakDone && S.round > (S.outbreakRound || S.config.outbreakAfter)) this.openVote();
     this.log(`Round ${S.round} over`, "phase");
     this.changed();
     return { ok: true };
@@ -447,8 +452,10 @@ class Engine {
     const rate = S.possibleTotal ? S.solvedTotal / S.possibleTotal : 0;
     const frac = Math.min(0.95, Math.max(0.5, 0.75 - 0.25 * rate + S.penalty));
     const active = this.activePlayers();
-    const required = Math.max(1, Math.ceil(frac * active.length));
-    return { rate, frac, active: active.length, required };
+    // never more than the humans actually standing: if the hive is big, every last survivor must hold
+    const humans = active.filter((p) => p.status === "human").length;
+    const required = Math.max(1, Math.min(humans, Math.ceil(frac * active.length)));
+    return { rate, frac, active: active.length, required, allHands: humans > 0 && required === humans };
   }
 
   startFinale() {
@@ -572,7 +579,9 @@ class Engine {
         if (p.status !== "zombie" || !(S.zombie.bites[pid] > 0)) return { error: "You have no bite ready" };
         const target = S.players[msg.target];
         if (!target || target.id === pid) return { error: "Pick someone" };
+        if (this.bitesLeft() <= 0) return { error: "The hive is sated this round. Your bite fades; feed again next round." };
         S.zombie.bites[pid]--;
+        S.zombie.marked = (S.zombie.marked || 0) + 1;
         S.zombie.pending.push({ by: pid, target: target.id, at: now() });
         this.log(`${p.name} marked ${target.name} for a bite`, "zombie");
         this.changed();
@@ -628,7 +637,7 @@ class Engine {
         if (task && !task.done && tnow - S.phaseStartedAt > 90000 / (S.config.botSpeed || 1)) {
           task.done = true;
           const humans = Object.values(S.players).filter((p) => p.status === "human" && p.id !== z.id);
-          if (humans.length && Math.random() < 0.5) { S.zombie.pending.push({ by: z.id, target: humans[Math.floor(Math.random() * humans.length)].id, at: tnow }); this.log(`${z.name} (bot zombie) marked a bite`, "zombie"); }
+          if (humans.length && Math.random() < 0.5 && this.bitesLeft() > 0) { S.zombie.marked = (S.zombie.marked || 0) + 1; S.zombie.pending.push({ by: z.id, target: humans[Math.floor(Math.random() * humans.length)].id, at: tnow }); this.log(`${z.name} (bot zombie) marked a bite`, "zombie"); }
           dirty = true;
         }
       }
@@ -641,7 +650,9 @@ class Engine {
           const cands = Object.values(S.players).filter((c) => c.id !== p.id && c.status !== "contained");
           // bots have a hunch: 40% chance they vote a real zombie
           const zs = cands.filter((c) => c.status === "zombie");
-          const pick = zs.length && Math.random() < 0.4 ? zs[Math.floor(Math.random() * zs.length)] : cands[Math.floor(Math.random() * cands.length)];
+          const humans = cands.filter((c) => c.status === "human");
+          const pool = p.status === "zombie" ? humans : cands; // zombie bots never vote out their own pack
+          const pick = p.status !== "zombie" && zs.length && Math.random() < 0.4 ? zs[Math.floor(Math.random() * zs.length)] : pool[Math.floor(Math.random() * pool.length)];
           if (pick) { S.vote.votes[p.id] = pick.id; dirty = true; }
         }
       }
@@ -754,7 +765,7 @@ class Engine {
     }
     if (S.phase === "intermission") {
       v.reveal = this.puzzle()?.reveal;
-      if (S.outbreakDone && S.round === S.config.outbreakAfter) v.outbreakNews = content.outbreak;
+      if (S.outbreakDone && S.round === (S.outbreakRound || S.config.outbreakAfter)) v.outbreakNews = content.outbreak;
       if (S.vote) v.vote = {
         endsAt: S.vote.endsAt, myVote: S.vote.votes[pid] || null, count: Object.keys(S.vote.votes).length,
         candidates: Object.values(S.players).filter((c) => c.id !== pid && c.status !== "contained").map((c) => ({ id: c.id, name: c.name, met: !!S.pairs[this.pairKey(pid, c.id)] })),
@@ -768,6 +779,7 @@ class Engine {
         pack: this.zombies().filter((z) => z.id !== pid).map((z) => z.name),
         task: task ? { text: task.text, done: task.done, type: task.type } : null,
         bites: S.zombie.bites[pid] || 0,
+        hiveLeft: this.bitesLeft(), hiveBudget: this.biteBudget(),
         pending: S.zombie.pending.filter((b) => b.by === pid).map((b) => this.name(b.target)),
         targets: Object.values(S.players).filter((c) => c.status === "human" && c.id !== pid).map((c) => ({ id: c.id, name: c.name })),
       };
@@ -805,7 +817,7 @@ class Engine {
     if (S.phase === "round") v.intro = this.puzzle().intro;
     if (S.phase === "intermission") {
       v.reveal = this.puzzle()?.reveal;
-      if (S.outbreakDone && S.round === S.config.outbreakAfter) v.outbreakNews = content.outbreak;
+      if (S.outbreakDone && S.round === (S.outbreakRound || S.config.outbreakAfter)) v.outbreakNews = content.outbreak;
       if (S.vote) v.vote = { endsAt: S.vote.endsAt, count: Object.keys(S.vote.votes).length, result: S.vote.result };
       v.nextRoom = S.round < S.config.rounds.length ? puzzles.byId[S.config.rounds[S.round]].title : "THE 01:47 REVERSAL";
     }
@@ -853,7 +865,7 @@ class Engine {
       case "forceSolve": { const t = this.teamById(msg.teamId); if (!t || S.phase !== "round") return { error: "No team" }; if (t.stage === "keys") { t.stage = "room"; t.enteredAt = now(); } else this.solve(t, "host"); this.changed(); return { ok: true }; }
       case "hint": { const t = this.teamById(msg.teamId); if (!t) return { error: "No team" }; t.hintsGiven = Math.min(2, t.hintsGiven + 1); this.changed(); return { ok: true }; }
       case "extend": if (S.phaseEndsAt) { S.phaseEndsAt += (+msg.minutes || 2) * 60000; if (S.vote && !S.vote.result) S.vote.endsAt += (+msg.minutes || 1) * 60000; this.changed(); } return { ok: true };
-      case "infect": this.infect(msg.pid, S.outbreakDone ? "bite" : "zero"); if (!S.outbreakDone) { S.outbreakDone = true; } this.changed(); return { ok: true };
+      case "infect": this.infect(msg.pid, S.outbreakDone ? "bite" : "zero"); if (!S.outbreakDone) { S.outbreakDone = true; S.outbreakRound = S.round; } this.changed(); return { ok: true };
       case "cure": { const p = S.players[msg.pid]; if (p) { p.status = "human"; p.patientZero = false; } this.changed(); return { ok: true }; }
       case "config": {
         const allowed = ["teamSize", "outbreakAfter", "roundMinutes", "voteSeconds", "finaleSeconds", "autoAdvance", "botSpeed"];

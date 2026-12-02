@@ -15,7 +15,7 @@
   --heading: 'Share Tech Mono', monospace;
   --mono: 'Share Tech Mono', monospace;
 
-  font: 18px/145% var(--sans);
+  font: 18px/1.45 var(--sans); /* unitless so big text scales its own line height */
   letter-spacing: 0.18px;
   color-scheme: light dark;
   color: var(--text);
@@ -82,7 +82,7 @@ h1 {
 }
 h2 {
   font-size: 24px;
-  line-height: 118%;
+  line-height: 1.18;
   letter-spacing: -0.24px;
   margin: 0 0 8px;
   @media (max-width: 1024px) {
@@ -103,7 +103,7 @@ code,
 
 code {
   font-size: 15px;
-  line-height: 135%;
+  line-height: 1.35;
   padding: 4px 8px;
   background: var(--code-bg);
 }

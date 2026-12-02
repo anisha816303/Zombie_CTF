@@ -90,6 +90,7 @@ export default function RoomScene({ state, peerLooks, live, onMenu }) {
 
       {!intro && (
         <>
+          <div className="room-top">
           <div className="hud-top">
             <div className="objective" style={{ borderColor: team.color + "66" }}>
               <span className="obj-kicker" style={{ color: team.color }}>Team {team.name} · Round {state.round} · {fmtLeft(state.phaseEndsAt - now)}</span>
@@ -111,6 +112,7 @@ export default function RoomScene({ state, peerLooks, live, onMenu }) {
             </div>
           )}
           {room.navInfo && <div className="nav-strip">🧭 {room.navInfo.join("  →  ")}</div>}
+          </div>
           <div className="hud-bottom room-bottom">
             <button className="role-chip" onClick={() => setIntro(true)}>
               {myRoleObjs.map((r) => r.icon).join("")} {myRoleObjs.map((r) => r.name).join(" + ") || "Support"}

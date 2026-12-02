@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { getSocket, emitAck, useNow, fmtLeft } from "../game/net";
+import "../components/Tutorial/TutorialRoom.css";
 import "../game/game.css";
 import "./host.css";
 

@@ -59,9 +59,10 @@ export function drawEcg(ctx, w, h, stage, time, color = "#4dff88", label) {
   ctx.shadowColor = color;
   ctx.shadowBlur = 10;
   ctx.beginPath();
-  for (let i = 0; i <= 200; i++) {
-    const x = (i / 200) * w;
-    const tt = time - span + (i / 200) * span;
+  const N = 720; // enough samples that every QRS spike lands at full height
+  for (let i = 0; i <= N; i++) {
+    const x = (i / N) * w;
+    const tt = time - span + (i / N) * span;
     const y = h * 0.6 - ecgValue(stage, tt) * h * 0.38;
     i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
   }
@@ -85,9 +86,13 @@ export function drawWave(ctx, w, h, target, live, time) {
   for (let k = 0; k <= 10; k++) {
     const y = h / 2 - (k / 10) * (h * 0.42);
     const y2 = h / 2 + (k / 10) * (h * 0.42);
+    // the line the target peaks on is brighter, so the Observer can call out an exact number
+    const onPeak = target && target.a === k * 10;
+    ctx.strokeStyle = onPeak ? "rgba(54,227,255,0.55)" : k % 5 === 0 ? "rgba(90,180,255,0.3)" : "rgba(90,180,255,0.14)";
     ctx.beginPath(); ctx.moveTo(w * 0.06, y); ctx.lineTo(w, y); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(w * 0.06, y2); ctx.lineTo(w, y2); ctx.stroke();
-    if (k % 2 === 0 && k) ctx.fillText(`${k * 10}`, 4, y + 6);
+    ctx.fillStyle = onPeak ? "#9ff3ff" : "rgba(120,200,255,0.55)";
+    if (k) ctx.fillText(`${k * 10}`, 4, y + 6);
   }
   const plot = (wv, color, width) => {
     if (!wv) return;

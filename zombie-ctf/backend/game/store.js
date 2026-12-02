@@ -5,7 +5,8 @@ const path = require("path");
 
 let mode = "file";
 let Reg, State;
-const FILE = path.join(__dirname, "..", ".data", "store.json");
+// STORE_FILE lets a second local server (e.g. the simulator) keep its own file instead of fighting over this one.
+const FILE = process.env.STORE_FILE ? path.resolve(process.env.STORE_FILE) : path.join(__dirname, "..", ".data", "store.json");
 let fileData = { registrations: {}, state: null };
 
 async function init() {

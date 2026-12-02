@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import basicSsl from '@vitejs/plugin-basic-ssl'
+import process from 'node:process'
 
 // `npm run dev`    → http://localhost:5173 (PC only)
 // `npm run phone`  → https://<your-PC-IP>:5173 so phones on the same Wi-Fi can open it.

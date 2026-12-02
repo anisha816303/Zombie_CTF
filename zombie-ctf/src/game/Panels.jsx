@@ -191,7 +191,7 @@ function BreakerHold({ room }) {
       <p className="sheet-text">Everyone in your team presses and holds at the same time. Count down out loud: 3, 2, 1…</p>
       <button
         className={`hold-btn ${hold.me ? "held" : ""}`}
-        onPointerDown={(e) => { e.currentTarget.setPointerCapture?.(e.pointerId); down(true); }}
+        onPointerDown={(e) => { try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* not capturable */ } down(true); }}
         onPointerUp={() => down(false)}
         onPointerCancel={() => down(false)}
         onContextMenu={(e) => e.preventDefault()}

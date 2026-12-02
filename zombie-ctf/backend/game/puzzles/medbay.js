@@ -21,8 +21,9 @@ module.exports = {
     "Enter the four dose digits in the Orderly's rounds order (not bed 1-2-3-4).",
   ],
   generate(rng) {
-    let stages = [1, 2, 3, 4].map(() => rng.int(0, 3));
-    if (new Set(stages).size < 3) stages = rng.shuffle([0, 1, 2, rng.int(0, 3)]);
+    // four beds, four different stages: no "are these two the same?" doubt, and the Medic must still
+    // match all four (the last one isn't free, the dose order comes from the rounds sheet)
+    const stages = rng.shuffle([0, 1, 2, 3]);
     const dose = rng.shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9]).slice(0, 4);
     const rounds = rng.shuffle([1, 2, 3, 4]);
     const answer = rounds.map((b) => dose[stages[b - 1]]).join("");

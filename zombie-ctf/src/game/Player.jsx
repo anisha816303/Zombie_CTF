@@ -58,6 +58,7 @@ function TopBar({ state, onMenu }) {
     <div className="topbar">
       <span className="clock">⏱ {stationClock(state.clockStart, now, state.phase)}</span>
       <span className="who">{state.me.name}</span>
+      {state.me.status === "contained" && <span className="quar" title="Scanned and quarantined. You still help your team, but your hold doesn't count in the finale.">QUARANTINED</span>}
       {state.outbreak && <span className="anoms">☣ {state.anomalies}</span>}
       <button className="menu-btn" onClick={onMenu} aria-label="Menu">☰</button>
     </div>
@@ -276,9 +277,9 @@ function Finale({ state }) {
     <Shell className="finale">
       <div className="kicker red">01:47 · The reversal · {fmtLeft(state.phaseEndsAt - now)}</div>
       <h2>Every survivor: hold the breaker.</h2>
-      <p className="small">ARC-7 synthesis {Math.round(f.rate * 100)}%. The override needs <b>{f.required}</b> of {f.active} survivors holding at the same time for 3 seconds.</p>
+      <p className="small">ARC-7 synthesis {Math.round(f.rate * 100)}%. The override needs <b>{f.required}</b> of {f.active} survivors holding at the same time for 3 seconds.{f.allHands ? " The hive is everywhere: every real survivor has to hold." : ""}</p>
       <button className={`hold-btn giant ${f.me ? "held" : ""}`}
-        onPointerDown={(e) => { e.currentTarget.setPointerCapture?.(e.pointerId); down(true); }}
+        onPointerDown={(e) => { try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* not capturable */ } down(true); }}
         onPointerUp={() => down(false)} onPointerCancel={() => down(false)} onContextMenu={(e) => e.preventDefault()}>
         {f.me ? "HOLDING" : "HOLD"}
       </button>
@@ -377,6 +378,7 @@ function Hive({ hive }) {
     <div className="hive">
       <div className="sheet-kicker red">☣ The Hive</div>
       <p className="small">Pack: {hive.pack.length ? hive.pack.join(", ") : "you're alone. For now."}</p>
+      {hive.hiveBudget != null && <p className="small muted">Hive hunger this round: {hive.hiveLeft} of {hive.hiveBudget} bite{hive.hiveBudget > 1 ? "s" : ""} left for the whole pack. First come, first fed.</p>}
       {hive.task && !hive.task.done && (
         <form onSubmit={async (e) => { e.preventDefault(); const r = await act({ type: "task", answer: ans }); setMsg(r.ok ? "Fed. You have a bite." : "Wrong. Listen harder."); setAns(""); }}>
           <div className="sheet-kicker">Hunger task</div>
@@ -397,7 +399,7 @@ function Hive({ hive }) {
             <option value="">Pick a human…</option>
             {hive.targets.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
           </select>
-          <button className="btn-primary" disabled={!target} onClick={async () => { const r = await act({ type: "bite", target }); setMsg(r.ok ? "Marked. Wait for it…" : r.error); setTarget(""); }}>Bite</button>
+          <button className="btn-primary" disabled={!target || hive.hiveLeft === 0} onClick={async () => { const r = await act({ type: "bite", target }); setMsg(r.ok ? "Marked. Wait for it…" : r.error); setTarget(""); }}>Bite</button>
         </div>
       )}
       {hive.pending.length > 0 && <p className="muted small">Marked: {hive.pending.join(", ")}</p>}

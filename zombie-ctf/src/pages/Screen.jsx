@@ -17,7 +17,7 @@ export default function Screen() {
     return () => { s.off("screen", on); s.off("connect", hello); };
   }, []);
   if (!v) return <div className="scr"><div className="scr-center">Connecting…</div></div>;
-  const bg = v.roomId && getLayout(v.roomId) ? `/rooms/${v.roomId}/main.jpg` : null;
+  const bg = v.phase !== "ended" && v.roomId && getLayout(v.roomId) ? `/rooms/${v.roomId}/main.jpg` : null;
   const solved = v.teams?.filter((t) => t.stage === "solved").length || 0;
 
   return (
@@ -26,7 +26,7 @@ export default function Screen() {
       <header className="scr-head">
         <span className="scr-clock">{stationClock(v.clockStart, now, v.phase)}</span>
         <span>STATION 7-B</span>
-        {v.outbreak && <span className="scr-anom">☣ {v.anomalies} ANOMALIES{v.contained ? ` · ${v.contained} QUARANTINED` : ""}</span>}
+        {v.outbreak && <span className="scr-anom">☣ {v.anomalies} ANOMAL{v.anomalies === 1 ? "Y" : "IES"}{v.contained ? ` · ${v.contained} QUARANTINED` : ""}</span>}
         <span className="scr-cure">ARC-7 {v.cure}%</span>
       </header>
 
@@ -96,6 +96,7 @@ export default function Screen() {
           <div className="scr-hold"><b>{v.finale.holding}</b> / {v.finale.required}</div>
           <div className="scr-bar"><span style={{ transform: `scaleX(${Math.min(1, v.finale.holding / v.finale.required)})` }} /></div>
           <p className="scr-story">Every survivor holds at once. ARC-7 synthesis {Math.round(v.finale.rate * 100)}% → {v.finale.required} of {v.finale.active} needed. {fmtLeft(v.phaseEndsAt - now)} left.</p>
+          {v.finale.allHands && <div className="scr-alert small">THE HIVE IS EVERYWHERE · EVERY SURVIVOR MUST HOLD</div>}
           {v.finale.okSince && <div className="scr-ok">STABILISING…</div>}
         </div>
       )}
