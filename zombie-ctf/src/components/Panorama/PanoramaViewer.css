@@ -1,0 +1,205 @@
+.pano-root {
+  position: fixed;
+  inset: 0;
+  background: #000;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.pano-canvas,
+.pano-canvas canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.pano-hotspots {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* ── hotspot marker ── */
+.pano-hotspot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  transition: opacity 0.25s;
+  -webkit-tap-highlight-color: transparent;
+  will-change: transform;
+}
+.pano-hotspot::before {
+  /* generous invisible tap target */
+  content: "";
+  position: absolute;
+  left: -32px;
+  top: -32px;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+}
+.hs-ring,
+.hs-dot {
+  position: absolute;
+  border-radius: 50%;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+.hs-ring {
+  width: 44px;
+  height: 44px;
+  border: 2px solid rgba(120, 255, 210, 0.9);
+  box-shadow: 0 0 18px rgba(80, 255, 200, 0.55), inset 0 0 12px rgba(80, 255, 200, 0.35);
+  animation: hsPulse 1.8s ease-out infinite;
+}
+.hs-dot {
+  width: 12px;
+  height: 12px;
+  background: #8fffd9;
+  box-shadow: 0 0 10px #4dffc3;
+  color: #001a12;
+  font-size: 9px;
+  line-height: 12px;
+  text-align: center;
+}
+.hs-label {
+  position: absolute;
+  left: 50%;
+  top: 34px;
+  transform: translateX(-50%) translateY(-4px);
+  white-space: nowrap;
+  font-family: "Share Tech Mono", monospace;
+  font-size: 13px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #d9fff2;
+  background: rgba(0, 20, 16, 0.75);
+  border: 1px solid rgba(120, 255, 210, 0.45);
+  padding: 4px 10px;
+  border-radius: 3px;
+  opacity: 0;
+  transition: opacity 0.2s, transform 0.2s;
+}
+.pano-hotspot.focused .hs-label {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+.pano-hotspot.focused .hs-ring {
+  border-color: #fff;
+  width: 54px;
+  height: 54px;
+}
+.pano-hotspot:active .hs-ring {
+  transform: translate(-50%, -50%) scale(0.85);
+}
+
+/* navigation marker (walk to another spot) */
+.kind-nav .hs-ring {
+  border-color: rgba(255, 210, 90, 0.95);
+  box-shadow: 0 0 18px rgba(255, 190, 60, 0.6);
+  border-radius: 50%;
+  transform: translate(-50%, -50%) rotateX(60deg);
+}
+.kind-nav .hs-dot {
+  background: #ffd25a;
+  box-shadow: 0 0 12px #ffb52e;
+  width: 18px;
+  height: 18px;
+  line-height: 18px;
+  font-size: 11px;
+}
+.kind-nav .hs-label {
+  color: #fff3d1;
+  border-color: rgba(255, 210, 90, 0.5);
+  background: rgba(30, 20, 0, 0.75);
+}
+
+/* objective target (look-only, no tap) */
+.kind-focus .hs-ring {
+  width: 70px;
+  height: 70px;
+  border: 2px dashed rgba(255, 255, 255, 0.95);
+  box-shadow: 0 0 22px rgba(255, 255, 255, 0.45);
+  animation: hsSpin 6s linear infinite;
+}
+.kind-focus .hs-dot {
+  display: none;
+}
+.kind-focus.focused .hs-ring {
+  width: 70px;
+  height: 70px;
+  border-style: solid;
+}
+@keyframes hsSpin {
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+
+@keyframes hsPulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(80, 255, 200, 0.55), inset 0 0 12px rgba(80, 255, 200, 0.35);
+  }
+  70% {
+    box-shadow: 0 0 0 16px rgba(80, 255, 200, 0), inset 0 0 12px rgba(80, 255, 200, 0.35);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(80, 255, 200, 0), inset 0 0 12px rgba(80, 255, 200, 0.35);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hs-ring {
+    animation: none;
+  }
+}
+
+.pano-reticle {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.55);
+  pointer-events: none;
+}
+
+.pano-loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  color: #8fffd9;
+  font-family: "Share Tech Mono", monospace;
+  letter-spacing: 0.15em;
+  font-size: 13px;
+  text-transform: uppercase;
+  background: rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+}
+.pano-spinner {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2px solid rgba(143, 255, 217, 0.2);
+  border-top-color: #8fffd9;
+  animation: spin 0.9s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

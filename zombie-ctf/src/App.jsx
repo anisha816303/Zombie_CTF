@@ -16,6 +16,9 @@ import "./App.css";
 import ServerCore from "./components/ServerCore/ServerCore";
 import VentilationShafts from "./components/VentilationShafts/VentilationShafts";
 import BioWaste from "./components/BioWaste/BioWaste";
+import TutorialRoom from "./components/Tutorial/TutorialRoom";
+
+const isTutorialRoute = () => window.location.hash === "#tutorial" || new URLSearchParams(window.location.search).has("tutorial");
 
 function App() {
   const [user, setUser] = useState(null);
@@ -24,6 +27,13 @@ function App() {
   const [visualPersona, setVisualPersona] = useState('person');
   const [infectionTimer, setInfectionTimer] = useState(null);
   const [infectionMessage, setInfectionMessage] = useState(null);
+  const [tutorial, setTutorial] = useState(isTutorialRoute());
+
+  useEffect(() => {
+    const onHash = () => setTutorial(isTutorialRoute());
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
 
   useEffect(() => {
     if (user && scene === "map") setVisualPersona(user.persona);
@@ -106,8 +116,20 @@ function App() {
     return () => clearInterval(t);
   }, [infectionTimer, user?.uniqueId]);
 
+  // Training room works with no server and no login
+  if (tutorial) {
+    return (
+      <TutorialRoom
+        onExit={() => {
+          history.replaceState(null, "", window.location.pathname);
+          setTutorial(false);
+        }}
+      />
+    );
+  }
+
   if (!user) {
-    return <Auth onLogin={setUser} />;
+    return <Auth onLogin={setUser} onOpenTutorial={() => { window.location.hash = "tutorial"; }} />;
   }
 
   // If room is waiting, show Lobby

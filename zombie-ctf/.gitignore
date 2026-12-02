@@ -22,3 +22,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Blender raw renders (the web copies live in public/rooms)
+scenes/out/
