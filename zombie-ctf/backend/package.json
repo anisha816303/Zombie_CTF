@@ -2,9 +2,11 @@
   "name": "backend",
   "version": "1.0.0",
   "description": "",
-  "main": "index.js",
+  "main": "server.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "node server.js",
+    "local": "node server.js --file-store",
+    "dev": "node --watch server.js --file-store"
   },
   "keywords": [],
   "author": "",
@@ -16,5 +18,8 @@
     "express": "^5.2.1",
     "mongoose": "^9.6.1",
     "socket.io": "^4.8.3"
+  },
+  "engines": {
+    "node": ">=18"
   }
 }
