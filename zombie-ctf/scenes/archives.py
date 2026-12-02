@@ -9,9 +9,9 @@ S.begin("archives", (RX, RY, RZ))
 S.shell(RX, RY, RZ, wall=S.mat_wall((0.3, 0.28, 0.24), (0.22, 0.2, 0.16)), floor=S.mat_floor(0.45, (0.08, 0.075, 0.07), 0.62))
 rnd = random.Random(31)
 
-S.light_panel("PanelA", -2.5, 0.0, RZ - 0.02, 0.0)
+S.light_panel("PanelA", -2.5, 0.0, RZ - 0.02, 0.4, color=(1.0, 0.9, 0.7))
 S.light_panel("PanelB", 0.0, 1.8, RZ - 0.02, 0.35, color=(1.0, 0.9, 0.7))
-S.light_panel("PanelC", 2.5, -1.8, RZ - 0.02, 0.0)
+S.light_panel("PanelC", 2.5, -1.8, RZ - 0.02, 0.3, color=(1.0, 0.9, 0.7))
 
 M_CAB = S.mat_grimy("Cabinet", (0.25, 0.27, 0.22), 0.5, 0.6, 0.5)
 M_BOX = S.mat_grimy("ArchiveBox", (0.4, 0.33, 0.22), 0.85, 0.0, 0.4)

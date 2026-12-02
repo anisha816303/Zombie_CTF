@@ -1,0 +1,43 @@
+.scr { position: fixed; inset: 0; background: #030504; color: #e7fff6; font-family: "Share Tech Mono", monospace; overflow: hidden; }
+.scr-bg { position: absolute; inset: -5%; background-size: cover; background-position: center; opacity: 0.28; filter: blur(2px); animation: drift 60s linear infinite alternate; }
+@keyframes drift { from { transform: translateX(-3%) scale(1.05); } to { transform: translateX(3%) scale(1.1); } }
+.scr::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.18) 0 2px, transparent 2px 4px), radial-gradient(ellipse at center, transparent 50%, rgba(0, 0, 0, 0.75)); }
+.scr-head { position: absolute; top: 0; left: 0; right: 0; z-index: 2; display: flex; gap: 3vw; padding: 1.6vw 2.4vw; font-size: 1.6vw; letter-spacing: 0.2em; }
+.scr-clock { color: #ff4b3a; font-size: 2.4vw; text-shadow: 0 0 20px #ff2a1a; }
+.scr-anom { color: #ff4b3a; animation: blink 1.4s steps(2) infinite; }
+.scr-cure { margin-left: auto; color: #5dff9a; }
+@keyframes blink { 50% { opacity: 0.45; } }
+.scr-center, .scr-round { position: absolute; inset: 9vh 6vw 6vh; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.scr-title { font-size: 6vw; letter-spacing: 0.1em; color: #fff; text-shadow: 0 0 40px rgba(255, 60, 40, 0.55); line-height: 1.05; }
+.scr-sub { font-size: 1.8vw; letter-spacing: 0.5em; color: #9cc; text-transform: uppercase; }
+.scr-k { font-size: 1.6vw; letter-spacing: 0.35em; text-transform: uppercase; color: #8fffd9; }
+.scr-count { font-size: 3vw; margin-top: 3vh; }
+.scr-names { display: flex; flex-wrap: wrap; gap: 0.8vw; justify-content: center; max-width: 80vw; margin-top: 2vh; font-size: 1.5vw; }
+.scr-names span { border: 1px solid rgba(143, 255, 217, 0.3); padding: 0.3vw 0.9vw; border-radius: 2vw; animation: pop 0.5s ease-out; }
+.scr-names.z span { border-color: #ff4b3a; color: #ffb3aa; font-size: 2vw; }
+@keyframes pop { from { transform: scale(0.6); opacity: 0; } }
+.scr-hint { position: absolute; bottom: 0; font-size: 1.4vw; color: #8aa; }
+.scr-brief p { font-size: 2.6vw; line-height: 1.4; max-width: 70vw; margin: 0.8vh 0; opacity: 0.45; transition: opacity 1s; }
+.scr-brief p.now { opacity: 1; animation: lineIn 1.2s ease-out; }
+@keyframes lineIn { from { opacity: 0; filter: blur(6px); transform: translateY(10px); } }
+.scr-intro { font-size: 2vw; max-width: 70vw; color: #cfe; }
+.scr-timer { font-size: 7vw; color: #ff4b3a; text-shadow: 0 0 30px rgba(255, 50, 30, 0.6); margin: 1vh 0 2vh; }
+.scr-teams { display: grid; grid-template-columns: repeat(auto-fill, minmax(17vw, 1fr)); gap: 1vw; width: 88vw; }
+.scr-team { border: 2px solid; border-radius: 1vw; padding: 1vw; background: rgba(0, 0, 0, 0.55); display: flex; flex-direction: column; gap: 0.4vw; font-size: 1.7vw; }
+.scr-team.st-solved { background: rgba(20, 70, 40, 0.55); }
+.scr-stage { font-size: 1.2vw; color: #bdd; }
+.scr-foot { margin-top: 2vh; font-size: 1.4vw; color: #9bb; }
+.scr-story { font-size: 2.3vw; line-height: 1.45; max-width: 72vw; }
+.scr-alert { font-size: 4vw; color: #ff4b3a; letter-spacing: 0.1em; text-shadow: 0 0 30px #f00; animation: blink 1.2s steps(2) infinite; }
+.scr-alert.small { font-size: 2.4vw; }
+.scr-vote { margin-top: 4vh; padding: 2vw 3vw; border: 2px solid #ff4b3a55; border-radius: 1vw; font-size: 1.8vw; background: rgba(30, 0, 0, 0.5); }
+.scr-vote.inf { border-color: #ff4b3a; }
+.scr-big { font-size: 3vw; color: #fff; margin-top: 1vh; }
+.scr-next { margin-top: 4vh; font-size: 1.8vw; color: #8fffd9; }
+.scr-hold { font-size: 10vw; color: #fff; line-height: 1; margin-top: 2vh; }
+.scr-bar { width: 60vw; height: 2vh; background: rgba(255, 255, 255, 0.1); border-radius: 1vh; overflow: hidden; margin: 2vh 0; }
+.scr-bar span { display: block; height: 100%; background: #5dff9a; transform-origin: left; transition: transform 0.2s; }
+.scr-ok { font-size: 4vw; color: #5dff9a; animation: blink 0.6s steps(2) infinite; }
+.res-humans { background: radial-gradient(circle at 50% 20%, #0f3a22, #020403 70%); }
+.res-zombies { background: radial-gradient(circle at 50% 20%, #4a0805, #020101 70%); }
+.scr-feed { position: absolute; z-index: 2; left: 2vw; bottom: 2vh; font-size: 1.2vw; color: #9cc; opacity: 0.8; text-align: left; }

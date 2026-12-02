@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState, useImperativeHandle, forwardRef } from "react";
 import * as THREE from "three";
 import { getControlMode } from "./motion";
+import { drawDecal, ANIMATED, ADDITIVE } from "../../game/decals";
+import { makeAvatar, disposeAvatar, animateAvatar } from "../../game/avatars";
 import "./PanoramaViewer.css";
 
 /*
@@ -17,6 +19,12 @@ import "./PanoramaViewer.css";
     onFocus(id|null): called when the hotspot nearest the view centre changes (within ~14°)
     onGyroUnavailable(): called if gyro mode is on but no sensor events arrive
     tint: 0..1   red infection tint
+    anchors:    layout anchors { id: {position, normal, up, size:[w,h]} } (surfaces for decals)
+    decals:     [{ anchor, kind, ... }] painted onto anchors (see game/decals.js)
+    live:       ref → { wave } live data some decals read every frame
+    avatars:    [{ id, name, color, spot:[x,y,z] }] teammates standing in the room
+    peerLooks:  ref → { [id]: {yaw, pitch} } where each teammate is looking
+    onLook({yaw, pitch, bearing}): ~10×/s, the viewer's own look direction
 */
 
 const DEG = Math.PI / 180;
@@ -57,13 +65,13 @@ function yawOfQuat(q) {
 }
 
 const PanoramaViewer = forwardRef(function PanoramaViewer(
-  { nodes, nodeId, hotspots = [], onFocus, onGyroUnavailable, tint = 0 },
+  { nodes, nodeId, hotspots = [], onFocus, onGyroUnavailable, tint = 0, anchors, decals, live, avatars, peerLooks, onLook, startYaw },
   ref
 ) {
   const mountRef = useRef(null);
   const hotspotEls = useRef({});
   const st = useRef({
-    yaw: -Math.PI / 2, // facing +X (centre of every render)
+    yaw: startYaw ?? -Math.PI / 2, // default: facing +X (centre of every render)
     pitch: 0,
     mode: getControlMode(),
     gyroQ: null,
@@ -77,8 +85,10 @@ const PanoramaViewer = forwardRef(function PanoramaViewer(
   const [mode, setModeState] = useState(getControlMode());
   const three = useRef({});
   const texCache = useRef({});
-  const cbRef = useRef({ onFocus, onGyroUnavailable });
-  cbRef.current = { onFocus, onGyroUnavailable };
+  const cbRef = useRef({ onFocus, onGyroUnavailable, onLook });
+  cbRef.current = { onFocus, onGyroUnavailable, onLook };
+  const dataRef = useRef({ live, peerLooks });
+  dataRef.current = { live, peerLooks };
 
   // keep latest hotspots for the render loop
   st.current.hotspots = hotspots;
@@ -128,8 +138,14 @@ const PanoramaViewer = forwardRef(function PanoramaViewer(
       depthWrite: false,
     });
     const sphere = new THREE.Mesh(new THREE.SphereGeometry(50, 96, 48), material);
+    sphere.renderOrder = -1;
     scene.add(sphere);
-    three.current = { renderer, scene, camera, material };
+    const objects = new THREE.Group();
+    scene.add(objects);
+    scene.add(new THREE.HemisphereLight(0xc8d2dc, 0x3a1410, 1.6));
+    const fill = new THREE.PointLight(0xffe0c0, 1.2, 0, 0);
+    scene.add(fill);
+    three.current = { renderer, scene, camera, material, objects, decals: [], avatars: {} };
 
     // ── input: drag / swipe ──
     const s = st.current;
@@ -223,7 +239,31 @@ const PanoramaViewer = forwardRef(function PanoramaViewer(
         camera.rotation.set(s.pitch, s.yaw, 0, "YXZ");
       }
       camera.updateMatrixWorld();
+      const tsec = performance.now() / 1000;
+      // live decals (~20 fps) + avatars
+      const T = three.current;
+      for (const d of T.decals) {
+        if (d.animated && tsec - d.drawnAt > 0.05) {
+          drawDecal(d.ctx, d.canvas.width, d.canvas.height, d.spec, tsec, dataRef.current.live?.current);
+          d.tex.needsUpdate = true;
+          d.drawnAt = tsec;
+        }
+      }
+      const looks = dataRef.current.peerLooks?.current || {};
+      for (const [id, av] of Object.entries(T.avatars)) {
+        const l = looks[id];
+        if (l) { av.userData.targetYaw = l.yaw; av.userData.targetPitch = l.pitch; }
+        animateAvatar(av, tsec);
+      }
       renderer.render(scene, camera);
+      // report own look direction
+      if (tsec - (s.lookAt || 0) > 0.1) {
+        s.lookAt = tsec;
+        const f = camera.getWorldDirection(new THREE.Vector3());
+        const yaw = Math.atan2(-f.x, -f.z);
+        const bearing = ((Math.atan2(f.x, -f.z) * 180) / Math.PI + 360) % 360;
+        cbRef.current.onLook?.({ yaw, pitch: Math.asin(Math.max(-1, Math.min(1, f.y))), bearing });
+      }
 
       // project hotspots
       camera.getWorldDirection(fwd);
@@ -269,6 +309,8 @@ const PanoramaViewer = forwardRef(function PanoramaViewer(
       window.removeEventListener("deviceorientation", onOrient);
       window.removeEventListener("zctf-control-mode", modeListener);
       window.removeEventListener("resize", onResize);
+      for (const d of three.current.decals || []) { d.tex.dispose(); d.mesh.geometry.dispose(); d.mesh.material.dispose(); }
+      for (const a of Object.values(three.current.avatars || {})) disposeAvatar(a);
       renderer.dispose();
       material.dispose();
       Object.values(textures).forEach((t) => t.dispose && t.dispose());
@@ -352,6 +394,62 @@ const PanoramaViewer = forwardRef(function PanoramaViewer(
   useEffect(() => {
     if (three.current.material) three.current.material.uniforms.tint.value = tint;
   }, [tint]);
+
+  // ── decals: canvases mapped onto the room's anchor surfaces ─────────
+  const decalKey = JSON.stringify(decals || []);
+  useEffect(() => {
+    const T = three.current;
+    const node = nodes[nodeId];
+    if (!T.objects || !anchors || !node) return;
+    for (const d of T.decals) { T.objects.remove(d.mesh); d.tex.dispose(); d.mesh.geometry.dispose(); d.mesh.material.dispose(); }
+    T.decals = [];
+    const np = new THREE.Vector3(...node.position);
+    for (const spec of JSON.parse(decalKey)) {
+      const a = anchors[spec.anchor];
+      if (!a || spec.kind === "none") continue;
+      const [w, h] = a.size;
+      const ppm = Math.min(900, 1400 / Math.max(w, h));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(32, Math.round(w * ppm));
+      canvas.height = Math.max(32, Math.round(h * ppm));
+      const ctx = canvas.getContext("2d");
+      drawDecal(ctx, canvas.width, canvas.height, spec, performance.now() / 1000, live?.current);
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 4;
+      const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false, blending: ADDITIVE.has(spec.kind) ? THREE.AdditiveBlending : THREE.NormalBlending });
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+      const n = new THREE.Vector3(...a.normal).normalize();
+      const up = new THREE.Vector3(...a.up).normalize();
+      const right = new THREE.Vector3().crossVectors(up, n).normalize();
+      mesh.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(right, up, n));
+      mesh.position.set(...a.position).sub(np);
+      mesh.renderOrder = 1;
+      T.objects.add(mesh);
+      T.decals.push({ mesh, tex, canvas, ctx, spec, animated: ANIMATED.has(spec.kind), drawnAt: 0 });
+    }
+  }, [decalKey, anchors, nodes, nodeId, live]);
+
+  // ── avatars: teammates standing on the room's free floor spots ───────
+  const avatarKey = JSON.stringify(avatars || []);
+  useEffect(() => {
+    const T = three.current;
+    const node = nodes[nodeId];
+    if (!T.objects || !node) return;
+    const want = JSON.parse(avatarKey);
+    const np = new THREE.Vector3(...node.position);
+    for (const [id, av] of Object.entries(T.avatars)) {
+      if (!want.find((w) => w.id === id && w.spot)) { T.objects.remove(av); disposeAvatar(av); delete T.avatars[id]; }
+    }
+    for (const w of want) {
+      if (!w.spot) continue;
+      let av = T.avatars[w.id];
+      if (!av) { av = makeAvatar(w.name, w.color); T.avatars[w.id] = av; T.objects.add(av); }
+      av.position.set(...w.spot).sub(np);
+      av.userData.body.rotation.y = Math.atan2(-av.position.x, -av.position.z);
+      av.userData.targetYaw = av.userData.targetYaw || av.userData.body.rotation.y;
+    }
+  }, [avatarKey, nodes, nodeId]);
 
   return (
     <div className="pano-root">

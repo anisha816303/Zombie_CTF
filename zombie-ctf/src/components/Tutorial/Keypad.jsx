@@ -1,7 +1,7 @@
 import React, { useRef, useState } from "react";
 
 // Reusable door keypad. onSubmit(code) returns true if accepted.
-export default function Keypad({ length = 3, hint, onSubmit }) {
+export default function Keypad({ length = 3, hint, onSubmit, title = "Door keypad" }) {
   const [code, _setCode] = useState("");
   const [state, _setState] = useState("idle"); // idle | bad | ok
   // refs so rapid taps never read a stale value
@@ -11,15 +11,21 @@ export default function Keypad({ length = 3, hint, onSubmit }) {
   const setState = (v) => { stateRef.current = v; _setState(v); };
 
   const press = (k) => {
-    if (stateRef.current === "ok") return;
+    if (stateRef.current === "ok" || stateRef.current === "busy") return;
     setState("idle");
     const cur = codeRef.current;
     if (k === "CLR") return setCode("");
     if (k === "OK") {
-      if (cur.length < length) return;
-      const ok = onSubmit(cur);
-      setState(ok ? "ok" : "bad");
-      if (!ok) setTimeout(() => setCode(""), 500);
+      if (cur.length < length || stateRef.current === "busy") return;
+      const finish = (ok) => {
+        setState(ok ? "ok" : "bad");
+        if (!ok) setTimeout(() => setCode(""), 500);
+      };
+      const r = onSubmit(cur);
+      if (r && typeof r.then === "function") {
+        setState("busy");
+        r.then((ok) => finish(!!ok), () => finish(false));
+      } else finish(r);
       return;
     }
     if (cur.length < length) setCode(cur + k);
@@ -27,7 +33,7 @@ export default function Keypad({ length = 3, hint, onSubmit }) {
 
   return (
     <div className={`keypad state-${state}`}>
-      <div className="sheet-kicker">Door keypad</div>
+      <div className="sheet-kicker">{title}</div>
       <div className="kp-display">
         {Array.from({ length }).map((_, i) => (
           <span key={i} className={code[i] ? "set" : ""}>{code[i] || "·"}</span>

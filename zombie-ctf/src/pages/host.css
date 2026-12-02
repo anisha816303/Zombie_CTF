@@ -1,0 +1,35 @@
+.host { min-height: 100dvh; background: #070a09; color: #d9fff2; font-family: "Share Tech Mono", monospace; }
+.host-head { position: sticky; top: 0; z-index: 5; display: flex; gap: 14px; flex-wrap: wrap; align-items: center; padding: calc(10px + env(safe-area-inset-top)) 14px 10px; background: #0c1412; border-bottom: 1px solid rgba(143, 255, 217, 0.2); font-size: 14px; }
+.host-tabs { display: flex; gap: 4px; padding: 8px 10px; overflow-x: auto; background: #0a100e; }
+.host-tabs button { flex: 1; padding: 10px 12px; background: transparent; border: 1px solid rgba(143, 255, 217, 0.2); color: #8fffd9; border-radius: 8px; text-transform: uppercase; letter-spacing: 0.1em; font-family: inherit; font-size: 13px; }
+.host-tabs button.on { background: #8fffd9; color: #000; }
+.host-main { padding: 12px; max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+.host-main .card { margin-bottom: 10px; }
+.host-toast { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 50; background: #222; border: 1px solid #8fffd9; padding: 10px 16px; border-radius: 10px; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+.row.between { justify-content: space-between; margin-top: 0; }
+.row > .btn-ghost, .row > .btn-primary { flex: 1; width: auto; }
+.link { background: none; border: none; color: #8fffd9; text-decoration: underline; font-family: inherit; cursor: pointer; }
+.reg-list { display: flex; flex-direction: column; gap: 6px; }
+.reg { display: flex; gap: 8px; align-items: center; padding: 10px; border: 1px solid rgba(143, 255, 217, 0.15); border-radius: 10px; background: rgba(255, 255, 255, 0.02); }
+.reg.paid { border-color: rgba(93, 255, 154, 0.35); }
+.reg.z { border-color: rgba(255, 75, 58, 0.4); }
+.reg-main { flex: 1; min-width: 0; cursor: pointer; }
+.reg .btn-ghost { width: auto; padding: 8px 10px; }
+.btn-unpaid, .btn-paid { padding: 12px 14px; border-radius: 8px; font-family: inherit; font-size: 14px; min-width: 110px; }
+.btn-unpaid { background: #ffd25a; color: #000; border: none; }
+.btn-paid { background: transparent; color: #5dff9a; border: 1px solid #5dff9a; }
+.tag { font-size: 11px; border: 1px solid currentColor; border-radius: 8px; padding: 1px 6px; margin-left: 4px; }
+.mono { letter-spacing: 0.12em; color: #fff; }
+.big-ticket { position: fixed; inset: 0; z-index: 60; background: rgba(0, 0, 0, 0.94); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; font-size: 26px; text-align: center; padding: 20px; }
+.big-ticket .code { font-size: 64px; letter-spacing: 0.15em; color: #fff; text-shadow: 0 0 30px #8fffd9; }
+.ticket-big { font-size: 46px; letter-spacing: 0.15em; color: #fff; margin: 10px 0; text-shadow: 0 0 24px rgba(143, 255, 217, 0.6); }
+.set-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 6px 0; font-size: 14px; }
+.set-row input[type="number"] { width: 80px; padding: 6px; background: #000; color: #fff; border: 1px solid rgba(143, 255, 217, 0.3); border-radius: 6px; font-family: inherit; }
+.teams-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; }
+.team-host { border-width: 2px; }
+.st { font-size: 12px; padding: 2px 8px; border-radius: 8px; border: 1px solid; }
+.st-keys { color: #ffd25a; } .st-room, .st-hold { color: #8fffd9; } .st-solved { color: #5dff9a; }
+.log { font-size: 13px; display: flex; flex-direction: column; gap: 4px; }
+.log-zombie { color: #ff8070; } .log-phase { color: #fff; } .log-vote { color: #ffd25a; }
+.danger-zone .btn-ghost { margin-top: 8px; }

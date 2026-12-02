@@ -9,8 +9,9 @@ S.begin("control", (RX, RY, RZ))
 S.shell(RX, RY, RZ, wall=S.mat_wall((0.18, 0.2, 0.22), (0.1, 0.12, 0.14)), floor=S.mat_floor(0.6, (0.06, 0.065, 0.07), 0.6))
 rnd = random.Random(51)
 
-S.light_panel("PanelW", -3.0, 0, RZ - 0.02, 0.25, w=1.4, d=0.5)
-S.light_panel("PanelC", 0.0, 2.0, RZ - 0.02, 0.0)
+S.light_panel("PanelW", -3.0, 0, RZ - 0.02, 0.45, w=1.4, d=0.5)
+S.light_panel("PanelC", 0.0, 2.0, RZ - 0.02, 0.4, color=(0.7, 0.85, 1.0))
+S.light_panel("PanelS", 0.5, -2.2, RZ - 0.02, 0.25, color=(0.7, 0.85, 1.0))
 
 # ── EAST: giant main display (Observer sees the target wave) ───────────
 box("MainFrame", (RX - 0.04, 0.0, 1.95), (0.06, 3.5, 1.75), M["darkmetal"], 0.01)
