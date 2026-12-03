@@ -167,6 +167,7 @@ function Game({ v, H }) {
         <Setting key={`roundMinutes-${c.roundMinutes}`} label="Round minutes" k="roundMinutes" v={c.roundMinutes} H={H} />
         <Setting key={`voteSeconds-${c.voteSeconds}`} label="Vote seconds" k="voteSeconds" v={c.voteSeconds} H={H} />
         <Setting key={`finaleSeconds-${c.finaleSeconds}`} label="Finale seconds" k="finaleSeconds" v={c.finaleSeconds} H={H} />
+        <Setting key={`hiveDoorSeconds-${c.hiveDoorSeconds}`} label="Hive hatch auto-opens after (s)" k="hiveDoorSeconds" v={c.hiveDoorSeconds} H={H} />
         <Setting key={`botSpeed-${c.botSpeed}`} label="Bot speed ×" k="botSpeed" v={c.botSpeed} H={H} />
         <label className="set-row"><span>Auto-end round 20s after all teams solve</span><input type="checkbox" checked={c.autoAdvance} onChange={(e) => H({ type: "config", key: "autoAdvance", value: e.target.checked })} /></label>
       </div>
@@ -196,8 +197,9 @@ function Teams({ v, H }) {
     <div className="teams-grid">
       {v.teams.map((t) => (
         <div key={t.id} className="card team-host" style={{ borderColor: t.color }}>
-          <div className="row between"><b style={{ color: t.color }}>{t.name}</b><span className={`st st-${t.stage}`}>{t.stage}</span></div>
-          <p className="small">Door <span className="mono">{t.code}</span>{t.answer && <> · Answer <span className="mono">{t.answer}</span></>} · tries {t.attempts}</p>
+          <div className="row between"><b style={{ color: t.color }}>{t.hive ? "☣ " : ""}{t.name}</b><span className={`st st-${t.stage}`}>{t.stage}</span></div>
+          {t.hive && <p className="small red">{t.room} · hunts {t.solves} · bites ready {t.bites}</p>}
+          <p className="small">{t.hive ? "Hatch (prey's code)" : "Door"} <span className="mono">{t.code}</span>{t.answer && <> · Answer <span className="mono">{t.answer}</span></>} · tries {t.attempts}</p>
           {t.enteredAt && !t.solvedAt && <p className="small muted">in room {fmtLeft(now - t.enteredAt)}</p>}
           <p className="small">{t.members.join(" · ")}</p>
           <p className="small muted">{t.keys.join(" · ")}</p>
@@ -207,11 +209,11 @@ function Teams({ v, H }) {
           </div>
         </div>
       ))}
-      {v.zombie.tasks.length > 0 && (
+      {v.outbreak && (
         <div className="card">
-          <div className="kicker red">Zombie tasks</div>
-          {v.zombie.tasks.map((z) => <p key={z.name} className="small">{z.name}: {z.text} → <span className="mono">{z.answer}</span> {z.done ? "✓" : ""}</p>)}
-          {v.zombie.pending.length > 0 && <p className="small">Pending bites: {v.zombie.pending.join(", ")}</p>}
+          <div className="kicker red">Hive</div>
+          <p className="small">Hunts completed: {v.zombie.solves}</p>
+          <p className="small">Marked this round (turn at round end): {v.zombie.pending.length ? v.zombie.pending.join(", ") : "nobody yet"}</p>
         </div>
       )}
     </div>

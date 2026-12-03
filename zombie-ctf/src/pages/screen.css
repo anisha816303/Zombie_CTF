@@ -48,3 +48,5 @@
 .scr-round .scr-title { font-size: 4.6vw; }
 .scr .wake-note { font-size: 1.4vw; max-width: 50vw; margin: 2vh auto 0; color: #f5c46a; line-height: 1.4; }
 .scr .wake-note.bad { color: #ff6b6b; }
+.scr-hive { margin-top: 2vh; font-size: 1.6vw; color: #ff5a4a; letter-spacing: 0.08em; animation: scrPulse 2.4s ease-in-out infinite; }
+@keyframes scrPulse { 50% { opacity: 0.55; } }

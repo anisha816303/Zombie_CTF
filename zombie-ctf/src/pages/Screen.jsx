@@ -27,7 +27,7 @@ export default function Screen() {
       <header className="scr-head">
         <span className="scr-clock">{stationClock(v.clockStart, now, v.phase)}</span>
         <span>STATION 7-B</span>
-        {v.outbreak && <span className="scr-anom">☣ {v.anomalies} ANOMAL{v.anomalies === 1 ? "Y" : "IES"}{v.contained ? ` · ${v.contained} QUARANTINED` : ""}</span>}
+        {v.outbreak && <span className="scr-anom">☣ {v.anomalies} ANOMAL{v.anomalies === 1 ? "Y" : "IES"}{v.contained ? ` · ${v.contained} CONTAINED` : ""}</span>}
         <span className="scr-cure">ARC-7 {v.cure}%</span>
       </header>
 
@@ -57,7 +57,10 @@ export default function Screen() {
               </div>
             ))}
           </div>
-          <div className="scr-foot">{solved}/{v.teams.length} teams cleared · Help other teams with the method, not the answer</div>
+          {v.hiveActivity && (
+            <div className="scr-hive">☣ HIVE ACTIVITY IN THE VENTS · {v.hiveActivity.roundSolves} hunt{v.hiveActivity.roundSolves === 1 ? "" : "s"} this round{v.hiveActivity.marked ? ` · ${v.hiveActivity.marked} survivor${v.hiveActivity.marked === 1 ? "" : "s"} marked` : ""}</div>
+          )}
+          <div className="scr-foot">{solved}/{v.teams.length} teams cleared{v.outbreak ? " · cleared teams are sealed from the Hive" : " · Help other teams with the method, not the answer"}</div>
         </div>
       )}
 

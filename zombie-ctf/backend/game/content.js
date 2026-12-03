@@ -14,8 +14,13 @@ module.exports = {
     text: "The station scanners finish their sweep and flag it: the vector is already inside your group. Some of you have turned. They look like you. They talk like you. They want what you want… until the hunger starts.",
   },
   zombieWelcome:
-    "Your skin is cold. Your thoughts feel… clearer. You are INFECTED. Tell no one. Keep playing with your team, but you work for the Hive now. Open the Hive panel (the ☰ menu) when nobody's looking.",
-  bittenText: "A sting at the back of your neck. Your heartbeat slows. You've been BITTEN. You're one of them now. Keep it secret.",
+    "Your skin is cold. Your thoughts feel… clearer. You are INFECTED. Tell no one. From the next round you leave the humans and hunt with the HIVE: your own rooms, your own puzzles. Every room the Hive clears earns bites. Open ☰ → Bio-monitor.",
+  bittenText:
+    "The round ends and the sting at the back of your neck finally makes sense. Somewhere in the vents, the Hive marked you. You've TURNED. Keep it secret: from the next round you hunt with them. Open ☰ → Bio-monitor.",
+  curedText:
+    "The scanner caught it early. A shot of ARC-7, a minute of shaking… and the hunger is gone. You're HUMAN again. Back to your team.",
+  hiveIntro:
+    "The vents connect every room on the station. The humans can't see you in here. Clear your rooms faster than they clear theirs: every room you clear is a bite, and a bitten human turns at the end of the round. Teams that seal their own room first are out of reach.",
   ending: {
     humans: {
       title: "OVERRIDE REVERSED",

@@ -151,7 +151,8 @@ html, body { background: #000; margin: 0; overscroll-behavior: none; }
 .hive .answer-row { display: flex; gap: 8px; }
 
 /* in-room HUD extras */
-.room-bottom { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.room-bottom { flex-direction: column; align-items: stretch; gap: 8px; }
+.chip-row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
 .role-chip {
   pointer-events: auto; background: rgba(3, 12, 10, 0.78); color: #d9fff2; border: 1px solid rgba(143, 255, 217, 0.3);
   border-radius: 20px; padding: 9px 14px; font-size: 14px; backdrop-filter: blur(6px);
@@ -230,3 +231,25 @@ html, body { background: #000; margin: 0; overscroll-behavior: none; }
 .ticket-big { font-size: 46px; letter-spacing: 0.15em; color: #fff; margin: 10px 0; text-shadow: 0 0 24px rgba(143, 255, 217, 0.6); }
 .wake-note { margin-top: 14px; font-size: 14px; color: #f5c46a; line-height: 1.4; }
 .wake-note.bad { color: #ff6b6b; }
+
+/* places you can walk to in a room */
+.places { pointer-events: auto; display: flex; gap: 6px; overflow-x: auto; padding: 0 12px; justify-content: safe center; scrollbar-width: none; }
+.places::-webkit-scrollbar { display: none; }
+.place { flex: none; position: relative; background: rgba(8, 10, 12, 0.72); color: #cfd6dc; border: 1px solid rgba(255, 210, 90, 0.25); border-radius: 999px; padding: 6px 12px; font-size: 12px; backdrop-filter: blur(6px); }
+.place.on { border-color: #ffd25a; color: #ffe9a8; background: rgba(60, 46, 10, 0.8); }
+.place-n { position: absolute; top: -6px; right: -4px; min-width: 16px; height: 16px; border-radius: 8px; font-size: 10px; line-height: 16px; color: #000; font-weight: 700; }
+/* people in the room */
+.people { display: flex; flex-direction: column; gap: 8px; margin: 8px 0 12px; }
+.person { display: grid; grid-template-columns: 12px 1fr auto; grid-template-areas: "dot name where" "dot role role"; column-gap: 8px; align-items: center; padding: 8px 10px; background: rgba(255, 255, 255, 0.04); border-radius: 10px; }
+.person.off { opacity: 0.5; }
+.person-dot { grid-area: dot; width: 10px; height: 10px; border-radius: 50%; }
+.person-name { grid-area: name; font-weight: 600; }
+.person-role { grid-area: role; font-size: 12px; color: #9aa4ad; }
+.person-where { grid-area: where; font-size: 12px; color: #ffe9a8; }
+
+/* hive */
+.hive-shell { background: radial-gradient(ellipse at top, rgba(60, 90, 20, 0.25), transparent 60%), #050605; }
+.hive-warn { border-color: rgba(255, 70, 50, 0.35); }
+.bite-box { margin-top: 6px; }
+.bite-team { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0; }
+.bite-team .vote-item { flex: none; }

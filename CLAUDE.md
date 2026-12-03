@@ -51,21 +51,27 @@ puzzles (colour matching etc.) may be replaced with better ones.
 - **Tutorial room** is always available, before the game starts. It teaches gyro look-around,
   inspecting, moving between viewpoints, audio clues and key entry. (Built: see below.)
 - **Zombies:** everyone starts human. After round 3 (configurable), max(1, round(n/15)) become
-  zombies. The co-creator's core idea is kept: a zombie completes a **hunger task** (learn another
-  team's door code, or the digit a named person carries), which earns a **bite**. The bitten human
-  turns the next time *their team solves something* (or at round end), so nobody knows who bit.
-  **Hive budget:** at most max(1, ceil(10% of living humans)) bites land per round for the whole pack.
+  zombies. **Zombies team only with zombies** (HIVE-A, HIVE-B…, hidden from humans) and race through
+  their own hive rooms (`vents`, `biowaste`, `coldstore`, looping), separate from the human rounds.
+  Each hive room opens with a **hatch**: enter the door code of a human team that is still hunting
+  key fragments (the co-creator's "learn another team's door code", kept), or wait for it to rust
+  open (`hiveDoorSeconds`, default 240). Each hive solve earns max(1, ceil(activeZombies/2)) **bites**.
+  A bite marks a human in a team that hasn't cleared its room yet; clearing your room seals your team.
+  Marked humans learn they've **turned at round end** and join a hive team next round, so nobody
+  knows who bit. More human solves = more humans left for the hold; more hive solves = more infected.
   **Votes** after every round once the outbreak has happened: the plurality (at least max(2, 15% of
-  voters)) is scanned. A zombie is quarantined (can't bite, hold doesn't count, keeps playing with
-  their team); a human means +5% needed in the finale.
+  voters)) is scanned. Someone who turned *this round* is **cured**; an older zombie is **contained**
+  (can't bite, hold doesn't count); a clean human means +5% needed in the finale.
 - **Finale (01:47 reversal):** every phone becomes a HOLD button. Needed = clamp(0.75 - 0.25*solveRate
   + penalty, 0.5, 0.95) * active players, **capped at the number of active humans** (always winnable).
   Only humans' holds count. Hold for 3 s within 2 min: humans win, else the Hive wins.
 - **One game at a time** (no "rooms"/lobbies). **Entry by ticket:** a separate `/#register` page
   issues a 6-letter ticket; payment is offline; the host marks it paid in `/#host`; the phone
   auto-joins once paid. Walk-ins get instant paid tickets. A new device with the same ticket takes over.
-- **Teammates are visible** in the 360° rooms as low-poly hazmat figures in team colour with name
-  tags; their helmets follow each player's real look direction.
+- **Rooms are big, with 3–4 places** (nodes) to walk between: floor arrows or the place strip.
+  **No in-room avatars** (they took space): a 👥 people sheet lists the team, roles and who is where.
+  The dressing zombies in the renders are CC0 (Blender Studio Human Base Meshes, rigged and posed in
+  `station.py`; set `ZCTF_BODY_FILE` to the bundle .blend on another machine).
 - **Less reading.** Use visuals, audio clues (deliberately distorted "recovered" recordings that
   are understandable after 2–3 listens) and short HyperFrames videos for key plot points, only
   where it helps. Voice and image models are available locally via Pinokio.
@@ -73,7 +79,7 @@ puzzles (colour matching etc.) may be replaced with better ones.
 ### Visual direction (approved: the "visual test")
 - Rooms are **360° panoramas rendered in Blender** (procedural scene scripts), viewed with the
   **phone gyro** like Street View inside a room. Tap glowing rings to inspect things, and tap
-  yellow floor markers to move between viewpoints ("nodes").
+  floor arrows to move between places ("nodes").
 - **Gyro is the default.** "Swipe to look" is a toggle hidden in the ⚙ settings sheet.
 - Look: dark, grimy, emergency-red outbreak facility, with haze, blood, scattered papers and dead
   ceiling panels. **Not** clean or clinical.
@@ -93,9 +99,11 @@ puzzles (colour matching etc.) may be replaced with better ones.
       puzzles, round/team engine, key fragments, zombies/hive/votes, finale, both endings,
       registration + ticket check-in, host console, projector screen, bots, simulator, Kokoro voice
       audio logs. Verified end to end in the browser and with `backend/test/simulate.js`.
+- [x] Big-room upgrade (3 Dec 2026, after the first online test): 3–4 places per room, people
+      sheet instead of avatars, CC0 zombie dressing, the zombie hive race with three hive rooms,
+      cure/contain votes. Verified in the browser and with the simulator.
       See `GAME_GUIDE.md` (how it plays), `DEPLOY.md` (Render + Cloudflare + event night), `ONLINE_TEST.md` (push + test on phones online), `TESTING.md` (local).
-- [ ] Not yet: real-phone playtest with a group; HyperFrames cinematics for plot points; more
-      viewpoints per room; a zombie-only vent room; richer sound design (sampled ambience; procedural ambience + stingers exist in `src/game/sfx.js`).
+- [ ] Not yet: real-phone playtest with a group (and of the hive race); HyperFrames cinematics for plot points; richer sound design (sampled ambience; procedural ambience + stingers exist in `src/game/sfx.js`).
 
 ## Known problems
 - **Still open:** `zombie-ctf/backend/.env` with the **real MongoDB password is committed to git**.
@@ -109,21 +117,23 @@ puzzles (colour matching etc.) may be replaced with better ones.
 - `zombie-ctf/` is the Vite + React 19 frontend (three.js for the 360° rooms). Pages are lazy-loaded.
   - `src/App.jsx`: router. `/` game, `#register`, `#host`, `#screen`, `#tutorial`.
   - `src/game/`: the player app.
-    - `Player.jsx`: join, lobby, briefing, keys/door, solved, intermission (outbreak, vote), finale, ending, menu, Hive panel.
-    - `RoomScene.jsx`: one 360° room: role card, HUD, compass, panels, hints, avatars.
+    - `Player.jsx`: join, lobby, briefing, keys/door, solved, intermission (outbreak, vote), finale, ending, menu,
+      Hive panel, hive hatch (`HiveDoor`), hive fed screen (`HiveFed`) and `BitePicker`.
+    - `RoomScene.jsx`: one 360° room: role card, HUD, compass, places strip, people sheet, panels, hints.
     - `Panels.jsx`: hotspot sheets (text, locked "who can read this", tables, audio, keypad, ECG, waves, dials, breaker).
     - `decals.js`: runtime canvas textures drawn onto room surfaces (per-team and per-role content).
-    - `avatars.js`: hazmat teammate figures. `net.js`: socket, `usePlayer`, clock helpers. `layouts.js`.
+    - `net.js`: socket, `usePlayer`, clock helpers. `layouts.js`.
   - `src/pages/`: `Register.jsx`, `Host.jsx` (check-in, game, teams, players, log), `Screen.jsx` (projector).
-  - `src/components/Panorama/PanoramaViewer.jsx`: 360° viewer (gyro/swipe, hotspots, decals, avatars, look sync).
+  - `src/components/Panorama/PanoramaViewer.jsx`: 360° viewer (gyro/swipe, hotspots, decals, look sync).
   - `src/components/Tutorial/`: training room, `AudioLog` (with transcript fallback), `Keypad`.
-  - `src/rooms/<room>.layout.json`: nodes, hotspots, decal anchors, avatar spots (written by Blender).
-  - `public/rooms/<room>/main.jpg`: panoramas. `public/audio/`: damaged voice logs. `.node-version` pins Node 22 for Pages.
+  - `src/rooms/<room>.layout.json`: nodes (with what each can `see` and its `links`), hotspots, decal anchors (written by Blender).
+  - `public/rooms/<room>/<node>.jpg`: one panorama per place. `public/audio/`: damaged voice logs. `.node-version` pins Node 22 for Pages.
   - `legacy/`: the original 2D game, untouched, excluded from lint and the build.
 - `zombie-ctf/backend/`: Express + Socket.io (CommonJS).
   - `server.js`: REST (`/api/health`, `/api/register`, `/api/host`) + socket events (join, act, look, screen, host).
   - `game/engine.js`: the single game: phases, teams, keys, roles, bots, zombies, votes, finale, views (player/screen/host).
   - `game/puzzles/*.js`: one file per room: roles, `generate(rng)` per-team answers, `view(v, roles)`, `check`.
+    `index.js` lists the six human rooms (`order`) and the three hive rooms (`hive`; files set `hive: true`).
   - `game/content.js`: briefing, outbreak, endings, team names. `game/store.js`: Mongo, or file (`--file-store`, `STORE_FILE`).
   - `test/simulate.js`: full-game end-to-end test.
 - `zombie-ctf/scenes/`: Blender scene scripts (`station.py` kit + one per room, `render_all.sh`) and audio generators.
@@ -139,12 +149,15 @@ puzzles (colour matching etc.) may be replaced with better ones.
 4. Coordinates: Blender is Z-up and three.js is Y-up, so three = (x, z, −y). Cameras face Blender
    +X, which is the centre of the equirect and matches three.js. The layout JSON is written
    already converted.
-5. Dev helper: in `npm run dev`, `window.__look("<hotspot label>")` points the camera at a hotspot.
+5. Dev helpers: in `npm run dev`, `window.__look("<hotspot label>")` points the camera at a hotspot
+   visible from the current place, and `window.__go("<node>")` walks there.
+6. `anchor(..., only=["node"])` / hotspots are shown only where the node can see them (`_visibility`).
+   Keep light panels away from node zeniths (they blow out as white bands).
 
 ### Rendering rooms
 `bash scenes/render_all.sh [--preview] [rooms...]` renders and converts with a bloom pass (the ffmpeg
 filter must start with `format=gbrp`, or the image turns purple). `--layout-only` rewrites just the
-layout JSON (fast). Avatar spots are chosen in Blender to stay out of sight lines to clues.
+layout JSON (fast). A full render of all nine rooms (33 places) takes about 1.5–2 hours.
 
 ### Audio clues
 Game logs: `scenes/make_audio_kokoro.py` (run with Pinokio's Kokoro Python, offline, voice `bf_emma`)

@@ -38,17 +38,25 @@ const assert = (c, m) => { if (!c) { console.error("FAIL:", m); process.exit(1);
   const unpaid = await connect(c.ticket);
   assert(unpaid.r.error === "unpaid", "unpaid ticket refused");
   unpaid.s.close();
+  await host({ type: "paid", ticket: c.ticket, paid: true });
   players.A = await connect(a.ticket);
   players.B = await connect(b.ticket);
-  assert(players.A.r.ok && players.B.r.ok, "paid tickets join");
+  players.C = await connect(c.ticket);
+  assert(players.A.r.ok && players.B.r.ok && players.C.r.ok, "paid tickets join");
+  const ALL = [players.A, players.B, players.C];
   await host({ type: "addBots", n: 10 });
   await host({ type: "config", key: "botSpeed", value: 20 });
   await host({ type: "config", key: "autoAdvance", value: false });
   await host({ type: "config", key: "finaleSeconds", value: 15 });
+  await host({ type: "config", key: "outbreakAfter", value: 99 }); // we start the outbreak by hand after round 3
   await sleep(400);
   assert(players.A.state.phase === "lobby", "lobby phase");
   const act = (P, msg) => new Promise((res) => P.s.emit("act", msg, res));
   const hostView = () => new Promise((res) => { const s = io(URL, { transports: ["websocket"] }); s.on("connect", () => s.emit("host", { key: KEY }, () => s.once("host", (v) => { s.close(); res(v); }))); });
+  const answerFor = (ht, round) => {
+    if (!ht.hive && round === 5) { const [f, a2, p] = ht.answer.split("/").map(Number); return { f, a: a2, p }; }
+    return ht.answer;
+  };
 
   await host({ type: "start" });
   await host({ type: "next" }); // round 1
@@ -56,12 +64,24 @@ const assert = (c, m) => { if (!c) { console.error("FAIL:", m); process.exit(1);
     await sleep(500);
     const st = players.A.state;
     assert(st.phase === "round" && st.round === round, `round ${round} started (${st.roomTitle}), team ${st.team?.name} of ${st.team?.members.length}`);
-    const hv = await hostView();
-    for (const P of [players.A, players.B]) {
-      await sleep(400);
+    // zombies first: they race the humans
+    const order = ALL.slice().sort((x, y) => (y.state.team?.hive ? 1 : 0) - (x.state.team?.hive ? 1 : 0));
+    let hv = await hostView();
+    for (const P of order) {
+      await sleep(300);
       const t = P.state.team;
       const ht = hv.teams.find((x) => x.id === t.id);
-      if (t.stage === "keys") {
+      if (t.hive) {
+        assert(!P.state.teams.some((x) => x.id === t.id), `${t.name} is hidden from the team list`);
+        if (t.stage === "scent") {
+          assert(t.scent, `hive scent target: ${t.scent?.team}`);
+          const wrong = await act(P, { type: "door", code: "000" === ht.code ? "111" : "000" });
+          assert(wrong.wrong, "wrong hatch code rejected");
+          await sleep(3100);
+          const ok = await act(P, { type: "door", code: ht.code });
+          assert(ok.ok, `${t.name} broke in with the prey's door code`);
+        }
+      } else if (t.stage === "keys") {
         const wrong = await act(P, { type: "door", code: "000" === ht.code ? "111" : "000" });
         assert(wrong.wrong, "wrong door code rejected");
         await sleep(3100);
@@ -70,30 +90,63 @@ const assert = (c, m) => { if (!c) { console.error("FAIL:", m); process.exit(1);
       }
     }
     await sleep(400);
-    const hv2 = await hostView();
-    for (const P of [players.A, players.B]) {
-      const t = P.state.team;
+    hv = await hostView();
+    for (const P of order) {
       await sleep(400);
-      if (P.state.team.stage !== "room") continue;
-      assert(P.state.room && P.state.room.panels, `room view has panels (${Object.keys(P.state.room.panels).length}) roles=${P.state.room.myRoles}`);
-      const ht = hv2.teams.find((x) => x.id === t.id);
-      let ans = ht.answer;
-      if (round === 5) { const [f, a2, p] = ans.split("/").map(Number); ans = { f, a: a2, p }; }
-      const r = await act(P, { type: "answer", answer: ans });
+      const t = P.state.team;
+      if (t.stage !== "room") continue;
+      assert(P.state.room && P.state.room.panels, `${t.hive ? "HIVE " : ""}room ${P.state.roomId} has panels (${Object.keys(P.state.room.panels).length}) roles=${P.state.room.myRoles}`);
+      const ht = hv.teams.find((x) => x.id === t.id);
+      const r = await act(P, { type: "answer", answer: answerFor(ht, round) });
       assert(r.ok, `answer accepted for ${t.name}`);
+      if (t.hive) {
+        await sleep(300);
+        assert(P.state.team.stage === "fed" && P.state.hive.bites > 0, `hive fed: ${P.state.hive.bites} bite(s), ${P.state.hive.targets.length} targets`);
+        if (round === 4) {
+          const bad = await act(P, { type: "bite", target: "NOPE" });
+          assert(bad.error, "can't bite an unknown target");
+          const target = P.state.hive.targets.find((x) => x.id === a.ticket);
+          assert(target, "Asha is biteable (her team hasn't sealed)");
+          const br = await act(P, { type: "bite", target: a.ticket });
+          assert(br.ok, "B marked Asha");
+        }
+      }
     }
     if (round === 6) {
       await sleep(300);
-      for (const P of [players.A, players.B]) if (P.state.team.stage === "hold") await act(P, { type: "hold", down: true });
+      for (const P of ALL) if (P.state.team.stage === "hold") await act(P, { type: "hold", down: true });
       await sleep(4200);
-      for (const P of [players.A, players.B]) assert(P.state.team.stage === "solved", "hold solved core");
+      for (const P of ALL) if (!P.state.team.hive) assert(P.state.team.stage === "solved", "hold solved core");
+    }
+    if (round === 4) {
+      await sleep(300);
+      assert(players.A.state.me.status === "human", "Asha doesn't know yet");
+      assert(players.A.state.hive === undefined, "Asha sees no hive panel");
     }
     await sleep(300);
+    if (round === 4) await host({ type: "config", key: "botSpeed", value: 0.01 }); // bots vote late: the testers decide
     await host({ type: "next" }); // end round → intermission
     await sleep(500);
     assert(players.A.state.phase === "intermission", "intermission");
-    if (round === 3) assert(players.A.state.outbreak, `outbreak happened, anomalies=${players.A.state.anomalies}`);
-    if (players.A.state.vote) {
+    if (round === 3) {
+      const hv3 = await hostView();
+      const bot = hv3.players.find((x) => x.bot);
+      await host({ type: "infect", pid: b.ticket });
+      await host({ type: "infect", pid: bot.id });
+      await sleep(400);
+      assert(players.B.state.me.status === "zombie" && players.B.state.hive, "Bilal infected, sees the Bio-monitor");
+    }
+    if (round === 4) {
+      assert(players.A.state.me.status === "zombie", "Asha turned at round end");
+      assert(players.A.state.notices.some((n) => n.kind === "bitten"), "Asha got the turned notice");
+      assert(players.A.state.vote, "vote open");
+      for (const P of [players.B, players.C]) assert((await act(P, { type: "vote", target: a.ticket })).ok, "vote cast for Asha");
+      await host({ type: "next" }); // close vote
+      await sleep(400);
+      assert(players.A.state.vote.result?.cured, "vote result: " + players.A.state.vote.result?.text);
+      assert(players.A.state.me.status === "human", "Asha cured: human again");
+      await host({ type: "config", key: "botSpeed", value: 20 });
+    } else if (players.A.state.vote) {
       const cand = players.A.state.vote.candidates[0];
       const vr = await act(players.A, { type: "vote", target: cand.id });
       assert(vr.ok, "vote cast");
@@ -101,7 +154,6 @@ const assert = (c, m) => { if (!c) { console.error("FAIL:", m); process.exit(1);
       await sleep(400);
       assert(players.A.state.vote.result, "vote result: " + players.A.state.vote.result.text);
     }
-    for (const P of [players.A, players.B]) if (P.state.hive) console.log("  hive:", JSON.stringify(P.state.hive.task));
     await host({ type: "next" }); // next round or finale
   }
   await sleep(500);

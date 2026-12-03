@@ -1,13 +1,129 @@
 {
  "room": "lab",
+ "start": "floor",
  "nodes": {
-  "main": {
+  "floor": {
    "position": [
-    0.0,
+    -0.6,
     1.6,
-    -0.0
+    0.5
    ],
-   "image": "/rooms/lab/main.jpg"
+   "image": "/rooms/lab/floor.jpg",
+   "label": "Lab floor",
+   "see": {
+    "hotspots": [
+     "rack",
+     "whiteboard",
+     "synth",
+     "tank"
+    ],
+    "anchors": [
+     "vial_A1",
+     "vial_B1",
+     "vial_C1",
+     "vial_D1",
+     "vial_A2",
+     "vial_B2",
+     "vial_C2",
+     "vial_D2",
+     "vial_A3",
+     "vial_B3",
+     "vial_C3",
+     "vial_D3",
+     "whiteboard"
+    ]
+   },
+   "links": [
+    "rack",
+    "office"
+   ]
+  },
+  "rack": {
+   "position": [
+    1.5,
+    1.6,
+    -1.6
+   ],
+   "image": "/rooms/lab/rack.jpg",
+   "label": "Vial rack",
+   "see": {
+    "hotspots": [
+     "rack",
+     "whiteboard",
+     "synth",
+     "tank",
+     "cell"
+    ],
+    "anchors": [
+     "vial_A1",
+     "vial_B1",
+     "vial_C1",
+     "vial_D1",
+     "vial_A2",
+     "vial_B2",
+     "vial_C2",
+     "vial_D2",
+     "vial_A3",
+     "vial_B3",
+     "vial_C3",
+     "vial_D3",
+     "whiteboard"
+    ]
+   },
+   "links": [
+    "floor",
+    "office",
+    "vault"
+   ]
+  },
+  "office": {
+   "position": [
+    -6.4,
+    1.6,
+    -0.2
+   ],
+   "image": "/rooms/lab/office.jpg",
+   "label": "Marsh's office",
+   "see": {
+    "hotspots": [
+     "rack",
+     "recorder",
+     "corkboard"
+    ],
+    "anchors": [
+     "vial_B1",
+     "vial_C1",
+     "vial_D1",
+     "vial_B2",
+     "vial_C2",
+     "vial_D2",
+     "vial_B3",
+     "vial_C3",
+     "vial_D3"
+    ]
+   },
+   "links": [
+    "floor",
+    "rack"
+   ]
+  },
+  "vault": {
+   "position": [
+    5.8,
+    1.6,
+    -1.55
+   ],
+   "image": "/rooms/lab/vault.jpg",
+   "label": "Cryo vault",
+   "see": {
+    "hotspots": [
+     "cell"
+    ],
+    "anchors": []
+   },
+   "links": [
+    "rack"
+   ]
   }
  },
  "hotspots": {
@@ -41,9 +157,23 @@
   },
   "recorder": {
    "position": [
-    -3.85,
+    -6.1,
     0.83,
-    -0.25
+    -1.8
+   ]
+  },
+  "corkboard": {
+   "position": [
+    -8.62,
+    1.7,
+    -0.5
+   ]
+  },
+  "cell": {
+   "position": [
+    6.1,
+    1.5,
+    -2.55
    ]
   }
  },
@@ -321,57 +451,5 @@
     1.18
    ]
   }
- },
- "spots": [
-  [
-   -1.65,
-   0,
-   -1.1
-  ],
-  [
-   3.25,
-   0,
-   1.35
-  ],
-  [
-   2.2,
-   0,
-   -2.85
-  ],
-  [
-   -2.35,
-   0,
-   2.75
-  ],
-  [
-   -3.4,
-   0,
-   0.65
-  ],
-  [
-   -0.25,
-   0,
-   1.7
-  ],
-  [
-   1.85,
-   0,
-   3.1
-  ],
-  [
-   1.15,
-   0,
-   -1.1
-  ],
-  [
-   -3.4,
-   0,
-   -1.45
-  ],
-  [
-   -1.65,
-   0,
-   0.65
-  ]
- ]
+ }
 }

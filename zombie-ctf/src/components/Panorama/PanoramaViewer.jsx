@@ -2,7 +2,6 @@ import React, { useEffect, useRef, useState, useImperativeHandle, forwardRef } f
 import * as THREE from "three";
 import { getControlMode } from "./motion";
 import { drawDecal, ANIMATED, ADDITIVE } from "../../game/decals";
-import { makeAvatar, disposeAvatar, animateAvatar } from "../../game/avatars";
 import "./PanoramaViewer.css";
 
 /*
@@ -22,8 +21,6 @@ import "./PanoramaViewer.css";
     anchors:    layout anchors { id: {position, normal, up, size:[w,h]} } (surfaces for decals)
     decals:     [{ anchor, kind, ... }] painted onto anchors (see game/decals.js)
     live:       ref → { wave } live data some decals read every frame
-    avatars:    [{ id, name, color, spot:[x,y,z] }] teammates standing in the room
-    peerLooks:  ref → { [id]: {yaw, pitch} } where each teammate is looking
     onLook({yaw, pitch, bearing}): ~10×/s, the viewer's own look direction
 */
 
@@ -65,7 +62,7 @@ function yawOfQuat(q) {
 }
 
 const PanoramaViewer = forwardRef(function PanoramaViewer(
-  { nodes, nodeId, hotspots = [], onFocus, onGyroUnavailable, tint = 0, anchors, decals, live, avatars, peerLooks, onLook, startYaw },
+  { nodes, nodeId, hotspots = [], onFocus, onGyroUnavailable, tint = 0, anchors, decals, live, onLook, startYaw },
   ref
 ) {
   const mountRef = useRef(null);
@@ -87,8 +84,8 @@ const PanoramaViewer = forwardRef(function PanoramaViewer(
   const texCache = useRef({});
   const cbRef = useRef({ onFocus, onGyroUnavailable, onLook });
   cbRef.current = { onFocus, onGyroUnavailable, onLook };
-  const dataRef = useRef({ live, peerLooks });
-  dataRef.current = { live, peerLooks };
+  const dataRef = useRef({ live });
+  dataRef.current = { live };
 
   // keep latest hotspots for the render loop
   st.current.hotspots = hotspots;
@@ -145,7 +142,7 @@ const PanoramaViewer = forwardRef(function PanoramaViewer(
     scene.add(new THREE.HemisphereLight(0xc8d2dc, 0x3a1410, 1.6));
     const fill = new THREE.PointLight(0xffe0c0, 1.2, 0, 0);
     scene.add(fill);
-    three.current = { renderer, scene, camera, material, objects, decals: [], avatars: {} };
+    three.current = { renderer, scene, camera, material, objects, decals: [] };
 
     // ── input: drag / swipe ──
     const s = st.current;
@@ -240,7 +237,7 @@ const PanoramaViewer = forwardRef(function PanoramaViewer(
       }
       camera.updateMatrixWorld();
       const tsec = performance.now() / 1000;
-      // live decals (~20 fps) + avatars
+      // live decals (~20 fps)
       const T = three.current;
       for (const d of T.decals) {
         if (d.animated && tsec - d.drawnAt > 0.05) {
@@ -248,19 +245,6 @@ const PanoramaViewer = forwardRef(function PanoramaViewer(
           d.tex.needsUpdate = true;
           d.drawnAt = tsec;
         }
-      }
-      const looks = dataRef.current.peerLooks?.current || {};
-      for (const [id, av] of Object.entries(T.avatars)) {
-        const l = looks[id];
-        const u = av.userData;
-        if (l) { u.targetYaw = l.yaw; u.targetPitch = l.pitch; }
-        else if (u.placed) {
-          // no live look data (bots, or someone who hasn't moved yet): idle glance around
-          if (u.home == null) u.home = u.body.rotation.y;
-          u.targetYaw = u.home + Math.sin(tsec * 0.23 + u.phase) * 0.9 + Math.sin(tsec * 0.61 + u.phase * 2) * 0.25;
-          u.targetPitch = Math.sin(tsec * 0.17 + u.phase) * 0.25;
-        }
-        animateAvatar(av, tsec);
       }
       renderer.render(scene, camera);
       // report own look direction
@@ -317,7 +301,6 @@ const PanoramaViewer = forwardRef(function PanoramaViewer(
       window.removeEventListener("zctf-control-mode", modeListener);
       window.removeEventListener("resize", onResize);
       for (const d of three.current.decals || []) { d.tex.dispose(); d.mesh.geometry.dispose(); d.mesh.material.dispose(); }
-      for (const a of Object.values(three.current.avatars || {})) disposeAvatar(a);
       renderer.dispose();
       material.dispose();
       Object.values(textures).forEach((t) => t.dispose && t.dispose());
@@ -436,31 +419,6 @@ const PanoramaViewer = forwardRef(function PanoramaViewer(
       T.decals.push({ mesh, tex, canvas, ctx, spec, animated: ANIMATED.has(spec.kind), drawnAt: 0 });
     }
   }, [decalKey, anchors, nodes, nodeId, live]);
-
-  // ── avatars: teammates standing on the room's free floor spots ───────
-  const avatarKey = JSON.stringify(avatars || []);
-  useEffect(() => {
-    const T = three.current;
-    const node = nodes[nodeId];
-    if (!T.objects || !node) return;
-    const want = JSON.parse(avatarKey);
-    const np = new THREE.Vector3(...node.position);
-    for (const [id, av] of Object.entries(T.avatars)) {
-      if (!want.find((w) => w.id === id && w.spot)) { T.objects.remove(av); disposeAvatar(av); delete T.avatars[id]; }
-    }
-    for (const w of want) {
-      if (!w.spot) continue;
-      let av = T.avatars[w.id];
-      if (!av) { av = makeAvatar(w.name, w.color); T.avatars[w.id] = av; T.objects.add(av); }
-      av.position.set(...w.spot).sub(np);
-      if (!av.userData.placed) {
-        // face the viewer (the visor is on local -Z)
-        av.userData.body.rotation.y = Math.atan2(av.position.x, av.position.z);
-        av.userData.yaw = av.userData.targetYaw = av.userData.body.rotation.y;
-        av.userData.placed = true;
-      }
-    }
-  }, [avatarKey, nodes, nodeId]);
 
   return (
     <div className="pano-root">

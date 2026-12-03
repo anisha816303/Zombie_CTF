@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 BLENDER="${BLENDER:-C:/Program Files/Blender Foundation/Blender 5.3/blender.exe}"
 PREV=""
 if [ "$1" = "--preview" ]; then PREV="--preview"; shift; fi
-ROOMS="${@:-lab sectorb archives medbay control core}"
+ROOMS="${@:-lab sectorb archives medbay control core vents biowaste coldstore}"
 for r in $ROOMS; do
   echo "== $r"
   "$BLENDER" -b -P "scenes/$r.py" -- $PREV 2>&1 | grep -E "^\[|Error:|Traceback|File \"" | grep -v faceit

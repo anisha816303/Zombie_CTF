@@ -30,13 +30,14 @@ function useSoundtrack(state) {
     prev.current = cur;
     if (!p) return; // first state after (re)connect: stay quiet
     if (cur.notice && cur.notice !== p.notice && (cur.noticeKind === "infected" || cur.noticeKind === "bitten")) return play("infected");
+    if (cur.notice && cur.notice !== p.notice && cur.noticeKind === "cured") return play("win");
     if (cur.phase === "ended" && p.phase !== "ended") return play(cur.result === "humans" ? "win" : "lose");
     if (cur.phase === "finale" && p.phase !== "finale") return play("finale");
     if (cur.outbreak && !p.outbreak) return play("outbreak");
     if (cur.voteResult && !p.voteResult) return play("scan");
     if (cur.phase === "round" && cur.round === p.round) {
       if (cur.stage !== p.stage && (cur.stage === "room" || cur.stage === "hold")) return play("door");
-      if (cur.stage === "solved" && p.stage !== "solved") return play("solved");
+      if ((cur.stage === "solved" || cur.stage === "fed") && p.stage !== cur.stage) return play("solved");
     }
   });
 }
@@ -66,7 +67,9 @@ export default function Player() {
   else if (state.phase === "briefing") screen = <Briefing state={state} />;
   else if (state.phase === "round" && !state.team) screen = <Shell><div className="card"><p>Joining the next team…</p></div></Shell>;
   else if (state.phase === "round" && state.team.stage === "keys") screen = <Keys state={state} />;
-  else if (inRoom) screen = <RoomScene key={`${state.round}`} state={state} peerLooks={P.peerLooks} live={P.live} onMenu={() => setMenu(true)} />;
+  else if (state.phase === "round" && state.team.stage === "scent") screen = <HiveDoor state={state} />;
+  else if (state.phase === "round" && state.team.stage === "fed") screen = <HiveFed state={state} />;
+  else if (inRoom) screen = <RoomScene key={`${state.round}|${state.roomId}|${state.team?.solves || 0}`} state={state} peerLooks={P.peerLooks} live={P.live} onMenu={() => setMenu(true)} />;
   else if (state.phase === "round") screen = <Solved state={state} />;
   else if (state.phase === "intermission") screen = <Intermission state={state} />;
   else if (state.phase === "finale") screen = <Finale state={state} />;
@@ -94,7 +97,7 @@ function TopBar({ state, onMenu }) {
     <div className="topbar">
       <span className="clock">⏱ {stationClock(state.clockStart, now, state.phase)}</span>
       <span className="who">{state.me.name}</span>
-      {state.me.status === "contained" && <span className="quar" title="Scanned and quarantined. You still help your team, but your hold doesn't count in the finale.">QUARANTINED</span>}
+      {state.me.status === "contained" && <span className="quar" title="Scanned and contained. You still help your hive team, but you can't bite and your hold doesn't count in the finale.">CONTAINED</span>}
       {state.outbreak && <span className="anoms">☣ {state.anomalies}</span>}
       <button className="menu-btn" onClick={onMenu} aria-label="Menu">☰</button>
     </div>
@@ -177,6 +180,12 @@ function Keys({ state }) {
         <div className="names">{t.members.map((m) => <span key={m.id} className={m.id === state.me.id ? "me" : ""}>{m.name}</span>)}</div>
         <p className="muted small">Find each other. Wave. Stand together.</p>
       </div>
+      {state.outbreak && (
+        <div className="card hive-warn">
+          <div className="kicker red">☣ The Hive is hunting{state.hiveActivity?.roundSolves ? ` · ${state.hiveActivity.roundSolves} hunt${state.hiveActivity.roundSolves > 1 ? "s" : ""} done this round` : ""}</div>
+          <p className="small">Every room the Hive clears lets it mark someone whose team is still out here. Get through your room fast: a cleared room seals your team for the round. Don't say your door code where strangers can hear.</p>
+        </div>
+      )}
       <div className="card">
         <div className="kicker">The door is sealed. Your key is in 3 pieces.</div>
         <p className="small">Each piece is held by someone in another team. Find them, ask for it.</p>
@@ -239,6 +248,7 @@ function Solved({ state }) {
       <div className="card ok-card">
         <div className="kicker ok">Room cleared · {state.roomTitle}</div>
         <p className="story">{state.reveal}</p>
+        {state.outbreak && <p className="small ok">🛡 Your team is sealed in: the Hive can't reach any of you for the rest of this round.</p>}
       </div>
       <div className="card">
         <div className="kicker">{left.length ? `${left.length} team${left.length > 1 ? "s" : ""} still working` : "Every team is through!"}</div>
@@ -266,7 +276,7 @@ function Intermission({ state }) {
         <div className="card outbreak">
           <div className="kicker red">☣ {state.outbreakNews.title}</div>
           <p className="story">{state.outbreakNews.text}</p>
-          <p className="small">Anomalies detected: <b>{state.anomalies}</b>. From now on, vote between rounds to quarantine suspects.</p>
+          <p className="small">Anomalies detected: <b>{state.anomalies}</b>. From next round they hunt in the vents, in their own rooms, racing you. After every round you vote to scan one suspect.</p>
         </div>
       ) : (
         <div className="card">
@@ -276,8 +286,8 @@ function Intermission({ state }) {
       )}
       {v && !v.result && (
         <div className="card vote">
-          <div className="kicker red">Quarantine vote · {fmtLeft(v.endsAt - now)}</div>
-          <p className="small">Who's infected? The most-voted person gets scanned. Infected: quarantined, can't bite. Clean: you waste ARC-7.</p>
+          <div className="kicker red">Scan vote · {fmtLeft(v.endsAt - now)}</div>
+          <p className="small">Who's infected? Who wasn't in any team? The most-voted person gets scanned. Turned this round: ARC-7 cures them. Infected longer: contained, no more bites. Clean: you waste ARC-7.</p>
           <input className="search" placeholder="Search names…" value={q} onChange={(e) => setQ(e.target.value)} />
           <div className="vote-list">
             {v.candidates.filter((c) => c.name.toLowerCase().includes(q.toLowerCase())).sort((a, b) => b.met - a.met).map((c) => (
@@ -341,7 +351,7 @@ function Ended({ state }) {
       </div>
       <div className="card">
         <div className="kicker">The infected</div>
-        {e.zombies.length ? e.zombies.map((z) => <p key={z.name}>{z.zero ? "☣☣ " : "☣ "}{z.name}{z.zero ? " · patient zero" : ""}{z.contained ? " · quarantined" : ""}</p>) : <p>Nobody turned. Lucky.</p>}
+        {e.zombies.length ? e.zombies.map((z) => <p key={z.name}>{z.zero ? "☣☣ " : "☣ "}{z.name}{z.zero ? " · patient zero" : ""}{z.contained ? " · contained" : ""}</p>) : <p>Nobody turned. Lucky.</p>}
         <p className="muted small">{e.humans} humans survived · {e.solved}/{e.possible} rooms cleared across all teams.</p>
       </div>
       <p className="muted">Thanks for playing. Now go find the people you met tonight.</p>
@@ -364,10 +374,10 @@ function Notice({ n }) {
   return (
     <div className="notice-backdrop">
       <div className="notice">
-        <div className="kicker red">{n.kind === "bitten" ? "You've been bitten" : "You are infected"}</div>
-        <div className="biohazard">☣</div>
+        <div className={`kicker ${n.kind === "cured" ? "ok" : "red"}`}>{n.kind === "cured" ? "Cured" : n.kind === "bitten" ? "You've turned" : "You are infected"}</div>
+        <div className="biohazard">{n.kind === "cured" ? "✚" : "☣"}</div>
         <p>{n.text}</p>
-        <p className="small">Your goal now: stop the humans reaching 01:47 with enough hands on the breaker. Complete hunger tasks in the ☰ menu (“Bio-monitor”) to earn bites.</p>
+        {n.kind !== "cured" && <p className="small">Your goal now: stop the humans reaching 01:47 with enough hands on the breaker. Clear Hive rooms with your pack to earn bites. Don't get voted out.</p>}
         <button className="btn-primary" onClick={() => act({ type: "ack", id: n.id })}>I understand. Hide this.</button>
       </div>
     </div>
@@ -413,41 +423,103 @@ function Menu({ state, onClose, onLogout }) {
 }
 
 function Hive({ hive }) {
-  const [ans, setAns] = useState("");
-  const [msg, setMsg] = useState(null);
-  const [target, setTarget] = useState("");
   return (
     <div className="hive">
       <div className="sheet-kicker red">☣ The Hive</div>
-      <p className="small">Pack: {hive.pack.length ? hive.pack.join(", ") : "you're alone. For now."}</p>
-      {hive.hiveBudget != null && <p className="small muted">Hive hunger this round: {hive.hiveLeft} of {hive.hiveBudget} bite{hive.hiveBudget > 1 ? "s" : ""} left for the whole pack. First come, first fed.</p>}
-      {hive.task && !hive.task.done && (
-        <form onSubmit={async (e) => { e.preventDefault(); const r = await act({ type: "task", answer: ans }); setMsg(r.ok ? "Fed. You have a bite." : "Wrong. Listen harder."); setAns(""); }}>
-          <div className="sheet-kicker">Hunger task</div>
-          <p className="sheet-text">{hive.task.text}</p>
-          <div className="answer-row">
-            <input inputMode="numeric" value={ans} onChange={(e) => setAns(e.target.value.replace(/\D/g, ""))} placeholder={hive.task.type === "door" ? "3 digits" : "1 digit"} />
-            <button className="btn-primary small" type="submit">Feed</button>
-          </div>
-        </form>
+      {hive.contained ? (
+        <p className="sheet-text">You've been CONTAINED. You can still help your pack solve rooms, but you can't bite, and your hold won't count at 01:47.</p>
+      ) : !hive.inHive ? (
+        <p className="sheet-text">The vector is still settling. Keep playing with your team for now: next round you join the Hive.</p>
+      ) : (
+        <p className="sheet-text">{hive.intro}</p>
       )}
-      {hive.task?.done && <p className="ok">Hunger task done this round.</p>}
-      {!hive.task && <p className="muted">Your hunger task arrives with the next round.</p>}
-      {hive.bites > 0 && (
-        <div>
-          <div className="sheet-kicker">Bite ready</div>
-          <p className="small">Choose a victim. They turn the next time their team gets something right, so nobody knows it was you.</p>
-          <select value={target} onChange={(e) => setTarget(e.target.value)}>
-            <option value="">Pick a human…</option>
-            {hive.targets.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-          </select>
-          <button className="btn-primary" disabled={!target || hive.hiveLeft === 0} onClick={async () => { const r = await act({ type: "bite", target }); setMsg(r.ok ? "Marked. Wait for it…" : r.error); setTarget(""); }}>Bite</button>
-        </div>
-      )}
-      {hive.pending.length > 0 && <p className="muted small">Marked: {hive.pending.join(", ")}</p>}
-      {msg && <p className="ok">{msg}</p>}
+      <p className="small">Pack: {hive.pack.length ? hive.pack.map((z) => z.name + (z.contained ? " (contained)" : "")).join(", ") : "you're alone. For now."}</p>
+      <p className="small muted">Hunts completed by the whole Hive: {hive.solves}</p>
+      <BitePicker hive={hive} />
       <p className="muted small">In the finale your hold does nothing. Pretend anyway.</p>
     </div>
+  );
+}
+
+// Bites are shared by the hive team. Targets: humans whose team hasn't cleared its room yet.
+function BitePicker({ hive }) {
+  const [msg, setMsg] = useState(null);
+  const byTeam = {};
+  for (const t of hive.targets || []) (byTeam[t.team] = byTeam[t.team] || { color: t.color, list: [] }).list.push(t);
+  return (
+    <div className="bite-box">
+      {hive.bites > 0 && !hive.contained && (
+        <>
+          <div className="sheet-kicker red">{hive.bites} bite{hive.bites > 1 ? "s" : ""} ready</div>
+          {hive.targets.length ? (
+            <>
+              <p className="small">Mark a human. They turn when the round ends, and nobody knows who did it. Teams that already cleared their room are out of reach.</p>
+              {Object.entries(byTeam).map(([team, g]) => (
+                <div key={team} className="bite-team">
+                  <span className="chip" style={{ background: g.color + "33", color: g.color }}>{team}</span>
+                  {g.list.map((t) => (
+                    <button key={t.id} className="vote-item" onClick={async () => { const r = await act({ type: "bite", target: t.id }); setMsg(r.ok ? `${t.name} is marked. Wait for the round to end…` : r.error); }}>{t.name}</button>
+                  ))}
+                </div>
+              ))}
+            </>
+          ) : <p className="small muted">Nobody left to reach: every team has sealed its room. Bites fade when the round ends.</p>}
+        </>
+      )}
+      {hive.marked?.length > 0 && <p className="muted small">Marked by your pack: {hive.marked.join(", ")}</p>}
+      {msg && <p className="ok">{msg}</p>}
+    </div>
+  );
+}
+
+// ── hive rounds ────────────────────────────────────────────────────────
+function HiveDoor({ state }) {
+  const t = state.team;
+  const now = useNow(500);
+  const locked = t.doorWrongUntil > now;
+  return (
+    <Shell className="hive-shell">
+      <div className="round-head" style={{ borderColor: "#8bc34a" }}>
+        <div className="kicker red">☣ {t.name} · hunt {t.solves + 1} · round ends in {fmtLeft(state.phaseEndsAt - now)}</div>
+        <h2>{t.roomTitle}</h2>
+        <p className="muted">{state.roomIntro}</p>
+      </div>
+      <div className="card team-card" style={{ borderColor: "#8bc34a" }}>
+        <div className="kicker" style={{ color: "#8bc34a" }}>Your pack</div>
+        <div className="names">{t.members.map((m) => <span key={m.id} className={m.id === state.me.id ? "me" : ""}>{m.name}</span>)}</div>
+        <p className="muted small">Find each other quietly. The humans can't see this team.</p>
+      </div>
+      <div className="card">
+        <div className="kicker">The hatch is rusted shut</div>
+        {t.scent ? (
+          <p className="small">Team <b style={{ color: t.scent.color }}>{t.scent.team}</b> ({t.scent.size} people) is out hunting for key fragments. Their door code opens this hatch too. Get close and listen{t.scent.stage !== "keys" ? ": they already said it, someone might remember" : ""}.</p>
+        ) : <p className="small">No scent to follow.</p>}
+        <p className="muted small">Or wait: it rusts open in <b>{fmtLeft(t.doorOpensAt - now)}</b>.</p>
+        <Keypad length={3} title="Maintenance hatch" hint={locked ? "Jammed…" : `${t.scent?.team || "Their"} door code`}
+          onSubmit={async (code) => { const r = await act({ type: "door", code }); return !!r.ok; }} />
+      </div>
+      {state.hive && <div className="card hive"><BitePicker hive={state.hive} /></div>}
+    </Shell>
+  );
+}
+
+function HiveFed({ state }) {
+  const t = state.team;
+  const now = useNow(500);
+  return (
+    <Shell className="hive-shell">
+      <div className="card outbreak">
+        <div className="kicker red">☣ Hunt complete · {t.roomTitle}</div>
+        <p className="story">{state.reveal}</p>
+        {t.nextAt && <p className="small muted">The next room opens in {fmtLeft(t.nextAt - now)}.</p>}
+      </div>
+      {state.hive && <div className="card hive"><BitePicker hive={state.hive} /></div>}
+      <div className="card">
+        <div className="kicker">The race</div>
+        <TeamsBoard teams={state.teams} />
+        <p className="small muted">✓ teams are sealed for this round. Bite the others before they get through.</p>
+      </div>
+    </Shell>
   );
 }
 

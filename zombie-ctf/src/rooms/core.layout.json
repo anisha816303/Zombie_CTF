@@ -1,13 +1,91 @@
 {
  "room": "core",
+ "start": "chamber",
  "nodes": {
-  "main": {
+  "chamber": {
    "position": [
     0.0,
     1.6,
     -0.0
    ],
-   "image": "/rooms/core/main.jpg"
+   "image": "/rooms/core/chamber.jpg",
+   "label": "Core chamber",
+   "see": {
+    "hotspots": [
+     "override"
+    ],
+    "anchors": [
+     "bearing_0",
+     "bearing_45",
+     "bearing_90",
+     "bearing_135",
+     "bearing_180",
+     "bearing_225",
+     "bearing_270",
+     "bearing_315"
+    ]
+   },
+   "links": [
+    "aisle",
+    "breaker",
+    "tunnel"
+   ]
+  },
+  "aisle": {
+   "position": [
+    -2.6,
+    1.6,
+    1.6
+   ],
+   "image": "/rooms/core/aisle.jpg",
+   "label": "Server aisle",
+   "see": {
+    "hotspots": [
+     "override"
+    ],
+    "anchors": []
+   },
+   "links": [
+    "chamber",
+    "breaker"
+   ]
+  },
+  "breaker": {
+   "position": [
+    -6.5,
+    1.6,
+    -0.1
+   ],
+   "image": "/rooms/core/breaker.jpg",
+   "label": "Breaker hall",
+   "see": {
+    "hotspots": [
+     "breaker"
+    ],
+    "anchors": []
+   },
+   "links": [
+    "chamber",
+    "aisle"
+   ]
+  },
+  "tunnel": {
+   "position": [
+    2.0,
+    1.6,
+    -5.3
+   ],
+   "image": "/rooms/core/tunnel.jpg",
+   "label": "Coolant tunnel",
+   "see": {
+    "hotspots": [
+     "override"
+    ],
+    "anchors": []
+   },
+   "links": [
+    "chamber"
+   ]
   }
  },
  "hotspots": {
@@ -20,7 +98,7 @@
   },
   "breaker": {
    "position": [
-    -4.7,
+    -9.2,
     1.6,
     -0.0
    ]
@@ -195,57 +273,5 @@
     0.34
    ]
   }
- },
- "spots": [
-  [
-   0.75,
-   0,
-   1.75
-  ],
-  [
-   -2.75,
-   0,
-   -2.45
-  ],
-  [
-   2.5,
-   0,
-   -2.8
-  ],
-  [
-   -3.45,
-   0,
-   1.4
-  ],
-  [
-   0.05,
-   0,
-   -2.1
-  ],
-  [
-   -1.35,
-   0,
-   2.45
-  ],
-  [
-   -1.7,
-   0,
-   -0.7
-  ],
-  [
-   2.5,
-   0,
-   2.45
-  ],
-  [
-   2.15,
-   0,
-   -1.05
-  ],
-  [
-   1.1,
-   0,
-   3.5
-  ]
- ]
+ }
 }

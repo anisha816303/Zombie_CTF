@@ -26,6 +26,7 @@ module.exports = {
     const has = (r) => roles.includes(r);
     const panels = {
       override: { label: "Override console", kind: "keypad", length: 4, title: "01:47 REVERSAL", text: "Navigator's bearings, in order → the plate digit at each bearing." },
+      valve: { label: "Coolant valve", kind: "text", title: "COOLANT LOOP B", text: "Chained shut. Someone wrote on the pipe in marker: “When the core runs hot, the override has to go through the breakers. All of them, all at once. Bring everyone. E.M.”" },
       breaker: { label: "Master breaker", kind: "hold", text: "Every teammate must hold this together for 3 seconds." },
     };
     return {

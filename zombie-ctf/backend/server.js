@@ -60,13 +60,13 @@ io.on("connection", (socket) => {
     try { ack?.(engine.act(socket.data.pid, msg)); } catch (e) { console.error(e); ack?.({ error: "Server error" }); }
   });
 
-  // head direction for teammates' avatars (not stored)
+  // where each teammate is standing in the room and looking (not stored)
   socket.on("look", (msg) => {
     const pid = socket.data.pid;
     if (!pid || !msg) return;
     const t = engine.team(pid);
     if (!t) return;
-    const out = { id: pid, yaw: +msg.yaw || 0, pitch: +msg.pitch || 0 };
+    const out = { id: pid, yaw: +msg.yaw || 0, pitch: +msg.pitch || 0, node: typeof msg.node === "string" ? msg.node.slice(0, 24) : null };
     for (const m of t.members) if (m !== pid) engine.emitTo(m, "peerLook", out);
   });
 

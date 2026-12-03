@@ -36,6 +36,7 @@ module.exports = {
         console: has("operator")
           ? { label: "Carrier dials", kind: "dials" }
           : { label: "Carrier dials", kind: "locked", role: "operator", text: "The Operator has the dials. Watch the main screen with the Observer and call it out." },
+        radio: { label: "Comms desk", kind: "text", title: "LAST BROADCAST · LOOPING", text: "“This is Station 7-B. All clear. All clear. No assistance required.”\nThe voice is calm and friendly. It has been playing on a loop since 01:52. The operator's headset is lying in a pool of something dark." },
       },
       answer: { hotspot: "console", kind: "wave" },
     };

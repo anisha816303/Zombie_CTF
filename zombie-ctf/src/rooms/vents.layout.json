@@ -1,0 +1,399 @@
+{
+ "room": "vents",
+ "start": "junction",
+ "nodes": {
+  "junction": {
+   "position": [
+    0.0,
+    1.6,
+    0.2
+   ],
+   "image": "/rooms/vents/junction.jpg",
+   "label": "Duct junction",
+   "see": {
+    "hotspots": [
+     "shaft_1",
+     "shaft_2",
+     "shaft_3",
+     "shaft_4",
+     "shaft_5",
+     "shaft_6"
+    ],
+    "anchors": [
+     "damper_1",
+     "scent_1",
+     "damper_2",
+     "scent_2",
+     "damper_3",
+     "scent_3",
+     "damper_4",
+     "scent_4",
+     "damper_5",
+     "scent_5",
+     "damper_6",
+     "scent_6"
+    ]
+   },
+   "links": [
+    "fan",
+    "nest"
+   ]
+  },
+  "fan": {
+   "position": [
+    -5.6,
+    1.6,
+    -0.2
+   ],
+   "image": "/rooms/vents/fan.jpg",
+   "label": "Fan hall",
+   "see": {
+    "hotspots": [
+     "shaft_5"
+    ],
+    "anchors": [
+     "scent_4",
+     "damper_5",
+     "scent_5"
+    ]
+   },
+   "links": [
+    "junction"
+   ]
+  },
+  "nest": {
+   "position": [
+    5.9,
+    1.6,
+    -0.3
+   ],
+   "image": "/rooms/vents/nest.jpg",
+   "label": "The nest",
+   "see": {
+    "hotspots": [
+     "shaft_5",
+     "nest",
+     "hatch"
+    ],
+    "anchors": [
+     "damper_5"
+    ]
+   },
+   "links": [
+    "junction"
+   ]
+  }
+ },
+ "hotspots": {
+  "shaft_1": {
+   "position": [
+    -2.4,
+    1.45,
+    -2.85
+   ]
+  },
+  "shaft_2": {
+   "position": [
+    0.0,
+    1.45,
+    -2.85
+   ]
+  },
+  "shaft_3": {
+   "position": [
+    2.4,
+    1.45,
+    -2.85
+   ]
+  },
+  "shaft_4": {
+   "position": [
+    2.4,
+    1.45,
+    2.85
+   ]
+  },
+  "shaft_5": {
+   "position": [
+    0.0,
+    1.45,
+    2.85
+   ]
+  },
+  "shaft_6": {
+   "position": [
+    -2.4,
+    1.45,
+    2.85
+   ]
+  },
+  "nest": {
+   "position": [
+    7.3,
+    0.3,
+    -1.2
+   ]
+  },
+  "hatch": {
+   "position": [
+    6.3,
+    0.3,
+    1.0
+   ]
+  }
+ },
+ "anchors": {
+  "damper_1": {
+   "position": [
+    -2.42,
+    0.72,
+    -2.901
+   ],
+   "normal": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "up": [
+    0,
+    1,
+    0
+   ],
+   "size": [
+    0.3,
+    0.17
+   ]
+  },
+  "scent_1": {
+   "position": [
+    -1.45,
+    1.45,
+    -2.974
+   ],
+   "normal": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "up": [
+    0,
+    1,
+    0
+   ],
+   "size": [
+    0.6,
+    0.6
+   ]
+  },
+  "damper_2": {
+   "position": [
+    -0.02,
+    0.72,
+    -2.901
+   ],
+   "normal": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "up": [
+    0,
+    1,
+    0
+   ],
+   "size": [
+    0.3,
+    0.17
+   ]
+  },
+  "scent_2": {
+   "position": [
+    -0.95,
+    1.45,
+    -2.974
+   ],
+   "normal": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "up": [
+    0,
+    1,
+    0
+   ],
+   "size": [
+    0.6,
+    0.6
+   ]
+  },
+  "damper_3": {
+   "position": [
+    2.38,
+    0.72,
+    -2.901
+   ],
+   "normal": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "up": [
+    0,
+    1,
+    0
+   ],
+   "size": [
+    0.3,
+    0.17
+   ]
+  },
+  "scent_3": {
+   "position": [
+    3.35,
+    1.45,
+    -2.974
+   ],
+   "normal": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "up": [
+    0,
+    1,
+    0
+   ],
+   "size": [
+    0.6,
+    0.6
+   ]
+  },
+  "damper_4": {
+   "position": [
+    2.38,
+    0.72,
+    2.901
+   ],
+   "normal": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "up": [
+    0,
+    1,
+    0
+   ],
+   "size": [
+    0.3,
+    0.17
+   ]
+  },
+  "scent_4": {
+   "position": [
+    1.45,
+    1.45,
+    2.974
+   ],
+   "normal": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "up": [
+    0,
+    1,
+    0
+   ],
+   "size": [
+    0.6,
+    0.6
+   ]
+  },
+  "damper_5": {
+   "position": [
+    -0.02,
+    0.72,
+    2.901
+   ],
+   "normal": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "up": [
+    0,
+    1,
+    0
+   ],
+   "size": [
+    0.3,
+    0.17
+   ]
+  },
+  "scent_5": {
+   "position": [
+    0.95,
+    1.45,
+    2.974
+   ],
+   "normal": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "up": [
+    0,
+    1,
+    0
+   ],
+   "size": [
+    0.6,
+    0.6
+   ]
+  },
+  "damper_6": {
+   "position": [
+    -2.42,
+    0.72,
+    2.901
+   ],
+   "normal": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "up": [
+    0,
+    1,
+    0
+   ],
+   "size": [
+    0.3,
+    0.17
+   ]
+  },
+  "scent_6": {
+   "position": [
+    -3.35,
+    1.45,
+    2.974
+   ],
+   "normal": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "up": [
+    0,
+    1,
+    0
+   ],
+   "size": [
+    0.6,
+    0.6
+   ]
+  }
+ }
+}

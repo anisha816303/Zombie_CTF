@@ -114,13 +114,14 @@ It should end with `ALL GOOD`.
 **What to check on the phones**
 - [ ] Ticket flow: register → *not activated* → Mark paid → opens by itself.
 - [ ] Gyro look-around in rooms (iPhone: tap *Enter room* so it can ask for motion permission). ☰ → Controls → swipe if gyro misbehaves.
-- [ ] Teammates appear as hazmat figures; their helmets turn when the other tester looks around.
+- [ ] Walk between the 3–4 places in a room (floor arrows or the place strip). 👥 shows who is where.
 - [ ] Sound (volume up): door hiss + clunk, a chime on solve, a buzz on a wrong code, a klaxon at the outbreak. ☰ → Sound toggles it.
 - [ ] Lab recording: clear after 2–3 listens.
 - [ ] Control Room: dials move the wave on the main screen live; *SYNC ✓* when matched.
 - [ ] Server Core: the compass follows your real heading. Hold the breaker together.
-- [ ] Outbreak after round 1: one of you might be told privately they're infected. ☰ → Bio-monitor → hunger task → bite.
-      (Host → Players → **Infect** to force it on a tester.)
+- [ ] Outbreak: one of you might be told privately they're infected. Next round they're on a HIVE team: hatch (another team's door code) →
+      hive room → solve → pick someone to bite. (Host → Players → **Infect** to force it on a tester.)
+- [ ] The bitten tester learns they've turned only when the round ends, then joins the hive.
 - [ ] Vote → scan result; the finale HOLD button; the ending on phone and projector.
 - [ ] Lock the phone for a minute mid-round, unlock: it reconnects and you're where you were.
 - [ ] Open the game with the same ticket on a second phone: it takes over, the first says *signed in elsewhere*.

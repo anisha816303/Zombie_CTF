@@ -36,6 +36,7 @@ module.exports = {
       uvwall: has("uv")
         ? { label: "UV writing", kind: "text", title: "UV · PURGE ORDER", text: v.order.join("  ▸  "), big: true }
         : { label: "Bare wall", kind: "locked", role: "uv", text: "Something's written here, but only under UV." },
+      locker: { label: "Locker B-14", kind: "text", title: "LOCKER B-14", text: "A spare hazmat hood, a cold cup of chai, and a phone with 23 missed calls from “Amma”. The last message: “Shift change is late. Something is wrong with the volunteers.”" },
       gate: { label: "Decon gate", kind: "keypad", length: 4, title: "GATE PROTOCOL", text: "For each hazard in purge order: valve tag + gauge correction (wrap past 9). Enter 4 digits." },
     };
     for (const h of HAZ) {

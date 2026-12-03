@@ -75,13 +75,15 @@ use the network, allow **Private networks**.
 - [ ] Registration → ticket → "not activated" → Mark paid → phone opens by itself.
 - [ ] Training Room (`/#tutorial`): gyro look-around, rings, audio log, keypad.
 - [ ] Teams reshuffle every round. Door fragments come from other teams. Ping buzzes or reveals.
-- [ ] Each room: role card, 360° view, teammates as hazmat figures, panels, hints at 5 and 9 min.
+- [ ] Each room: role card, 360° view, 3–4 places to walk to (floor arrows or the place strip), 👥 people list with who is where, panels, hints at 5 and 9 min.
 - [ ] Wrong answer → *Access denied* plus a short cooldown. Right answer → story reveal.
 - [ ] Lab: play the damaged recording (sound on!). It should be clear after 2–3 listens.
 - [ ] Control Room: move the dials, and the orange wave on the main display follows live. *SYNC ✓* when matched.
 - [ ] Server Core: the compass follows your heading. Override code → hold the breaker for 3 s.
-- [ ] Outbreak screen on phone and projector. As a zombie (host → Players → Infect yourself): ☰ → Bio-monitor → task → bite.
-- [ ] Vote between rounds → scan result. A quarantined player sees *QUARANTINED* in the top bar.
+- [ ] Outbreak screen on phone and projector. As a zombie (host → Players → Infect yourself), next round you're on a HIVE team:
+      hatch (enter a hunting human team's door code, or wait for it to rust open) → hive room → solve → bite picker → mark a human → next hive room.
+- [ ] The marked human turns at round end (*you've turned* notice) and plays the next round on a hive team.
+- [ ] Scan vote: someone who turned this round is cured; an older zombie is *CONTAINED*; a clean human costs +5% in the finale.
 - [ ] Sound (phone volume up): door hiss + clunk on entry, a chime on solve, a buzz on a wrong code, a klaxon at the outbreak. ☰ → Sound turns it off.
 - [ ] Finale: hold the big button. The projector counts `holding / needed`. Ending + the infected list.
 - [ ] Kill the game server (Ctrl+C) mid-round and start it again: the game resumes where it was.

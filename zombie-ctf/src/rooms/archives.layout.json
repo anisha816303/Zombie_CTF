@@ -1,13 +1,92 @@
 {
  "room": "archives",
+ "start": "stacks",
  "nodes": {
-  "main": {
+  "stacks": {
    "position": [
-    0.0,
+    -1.5,
+    1.6,
+    -0.3
+   ],
+   "image": "/rooms/archives/stacks.jpg",
+   "label": "The stacks",
+   "see": {
+    "hotspots": [
+     "accesslog",
+     "terminal",
+     "roster"
+    ],
+    "anchors": [
+     "accesslog",
+     "roster"
+    ]
+   },
+   "links": [
+    "terminal",
+    "vault"
+   ]
+  },
+  "terminal": {
+   "position": [
+    2.8,
+    1.6,
+    -0.6
+   ],
+   "image": "/rooms/archives/terminal.jpg",
+   "label": "Access terminal",
+   "see": {
+    "hotspots": [
+     "accesslog",
+     "terminal"
+    ],
+    "anchors": [
+     "accesslog"
+    ]
+   },
+   "links": [
+    "stacks",
+    "reading",
+    "vault"
+   ]
+  },
+  "reading": {
+   "position": [
+    0.7,
+    1.6,
+    5.4
+   ],
+   "image": "/rooms/archives/reading.jpg",
+   "label": "Reading room",
+   "see": {
+    "hotspots": [
+     "note"
+    ],
+    "anchors": []
+   },
+   "links": [
+    "terminal"
+   ]
+  },
+  "vault": {
+   "position": [
+    -6.2,
     1.6,
     -0.0
    ],
-   "image": "/rooms/archives/main.jpg"
+   "image": "/rooms/archives/vault.jpg",
+   "label": "Records vault",
+   "see": {
+    "hotspots": [
+     "roster"
+    ],
+    "anchors": [
+     "roster"
+    ]
+   },
+   "links": [
+    "stacks",
+    "terminal"
+   ]
   }
  },
  "hotspots": {
@@ -27,16 +106,16 @@
   },
   "roster": {
    "position": [
-    -4.72,
+    -8.82,
     1.6,
     -0.0
    ]
   },
   "note": {
    "position": [
-    -2.2,
+    1.5,
     0.82,
-    2.55
+    6.55
    ]
   }
  },
@@ -64,7 +143,7 @@
   },
   "roster": {
    "position": [
-    -4.744,
+    -8.844,
     1.6,
     -0.0
    ],
@@ -83,57 +162,5 @@
     1.2
    ]
   }
- },
- "spots": [
-  [
-   -0.45,
-   0,
-   -1.95
-  ],
-  [
-   1.65,
-   0,
-   3.3
-  ],
-  [
-   -3.25,
-   0,
-   1.9
-  ],
-  [
-   3.4,
-   0,
-   -0.9
-  ],
-  [
-   -0.45,
-   0,
-   1.55
-  ],
-  [
-   -2.9,
-   0,
-   -1.95
-  ],
-  [
-   3.4,
-   0,
-   1.55
-  ],
-  [
-   1.65,
-   0,
-   -2.65
-  ],
-  [
-   -1.85,
-   0,
-   3.3
-  ],
-  [
-   1.65,
-   0,
-   0.85
-  ]
- ]
+ }
 }

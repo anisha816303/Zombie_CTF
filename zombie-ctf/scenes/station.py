@@ -27,7 +27,7 @@ os.makedirs(OUT, exist_ok=True)
 PI = math.pi
 ROOM = None
 SIZE = (5.0, 3.5, 3.2)
-HOTSPOTS, ANCHORS = {}, {}
+HOTSPOTS, ANCHORS, ONLY = {}, {}, {}
 col = None
 scene = None
 M = {}
@@ -465,15 +465,20 @@ def spot_light(name, loc, target, energy, color, angle=40, blend=0.4, radius=0.0
     return o
 
 
-def hotspot(hid, loc):
+def hotspot(hid, loc, only=None):
     HOTSPOTS[hid] = tuple(loc)
+    if only:
+        ONLY[hid] = list(only)
 
 
-def anchor(aid, center, facing, w, h, up=(0, 0, 1), backing=None, offset=0.006):
-    """Register a runtime drawing surface. `facing` is the direction the surface faces."""
+def anchor(aid, center, facing, w, h, up=(0, 0, 1), backing=None, offset=0.006, only=None):
+    """Register a runtime drawing surface. `facing` is the direction the surface faces.
+    `only` limits which nodes may show it (default: every node with a clear line of sight)."""
     n = Vector(FACING_VEC[facing])
     c = Vector(center) + n * offset
     ANCHORS[aid] = {"position": to_three(c), "normal": to_three(n), "up": to_three(up), "size": [w, h]}
+    if only:
+        ONLY[aid] = list(only)
     if backing is not None:
         rot = FACING_ROT[facing]
         p = box(f"Anchor_{aid}", tuple(Vector(center) - n * 0.002), (w, 0.004, h) if facing in ("-y", "+y") else
@@ -483,24 +488,101 @@ def anchor(aid, center, facing, w, h, up=(0, 0, 1), backing=None, offset=0.006):
 
 
 # ── composite props ──────────────────────────────────────────────────────
-def shell(rx, ry, rz, wall=None, floor=None, skirt=True, beams=True):
+def _wall_line(name, a, b, h, gaps, mat, t, z0=0.0, lintel=None):
+    """Straight axis-aligned wall a→b, leaving gaps [(from,to)] along it; optional lintel above gaps."""
+    (x1, y1), (x2, y2) = a, b
+    horiz = abs(y2 - y1) < 1e-6
+    L_ = abs(x2 - x1) if horiz else abs(y2 - y1)
+    cuts = sorted(gaps or [])
+    segs, cur = [], 0.0
+    for g0, g1 in cuts:
+        if g0 > cur: segs.append((cur, g0))
+        cur = max(cur, g1)
+    if cur < L_: segs.append((cur, L_))
+    def place(nm, u0, u1, za, zb, m=mat, tt=t):
+        um = (u0 + u1) / 2; ul = u1 - u0
+        if ul <= 0.001 or zb - za <= 0.001: return
+        if horiz: box(nm, (min(x1, x2) + um, y1, (za + zb) / 2), (ul, tt, zb - za), m)
+        else: box(nm, (x1, min(y1, y2) + um, (za + zb) / 2), (tt, ul, zb - za), m)
+    for i, (u0, u1) in enumerate(segs):
+        place(f"{name}_{i}", u0, u1, z0, z0 + h)
+    if lintel:
+        for i, (g0, g1) in enumerate(cuts):
+            place(f"{name}_lintel{i}", g0, g1, lintel, z0 + h)
+            for k, u in enumerate((g0, g1)):
+                place(f"{name}_post{i}{k}", u - 0.06, u + 0.06, 0, lintel, M["darkmetal"], t + 0.04)
+            place(f"{name}_haz{i}", g0, g1, lintel - 0.02, lintel + 0.14, M["haz_small"], t + 0.03)
+
+
+def shell(rx, ry, rz, wall=None, floor=None, skirt=True, beams=True, gaps=None, center=(0.0, 0.0), skip=(), name="", lintel=2.35):
+    """Room box centred on `center`. gaps={"N"/"S"/"E"/"W": [(from,to)]} in metres measured from the west/south end
+    of that wall. `skip` leaves walls out (when a neighbouring room's wall is shared)."""
     wall = wall or M["wall"]; floor = floor or M["floor"]
-    box("Floor", (0, 0, -0.05), (2 * rx + 0.4, 2 * ry + 0.4, 0.1), floor)
-    box("Ceiling", (0, 0, rz + 0.05), (2 * rx + 0.4, 2 * ry + 0.4, 0.1), M["ceil"])
-    box("Wall_N", (0, ry + 0.05, rz / 2), (2 * rx + 0.2, 0.1, rz), wall)
-    box("Wall_S", (0, -ry - 0.05, rz / 2), (2 * rx + 0.2, 0.1, rz), wall)
-    box("Wall_E", (rx + 0.05, 0, rz / 2), (0.1, 2 * ry + 0.2, rz), wall)
-    box("Wall_W", (-rx - 0.05, 0, rz / 2), (0.1, 2 * ry + 0.2, rz), wall)
+    cx, cy = center
+    gaps = gaps or {}
+    n = name
+    box(f"{n}Floor", (cx, cy, -0.05), (2 * rx + 0.4, 2 * ry + 0.4, 0.1), floor)
+    box(f"{n}Ceiling", (cx, cy, rz + 0.05), (2 * rx + 0.4, 2 * ry + 0.4, 0.1), M["ceil"])
+    W = {
+        "N": ((cx - rx - 0.1, cy + ry + 0.05), (cx + rx + 0.1, cy + ry + 0.05)),
+        "S": ((cx - rx - 0.1, cy - ry - 0.05), (cx + rx + 0.1, cy - ry - 0.05)),
+        "E": ((cx + rx + 0.05, cy - ry - 0.1), (cx + rx + 0.05, cy + ry + 0.1)),
+        "W": ((cx - rx - 0.05, cy - ry - 0.1), (cx - rx - 0.05, cy + ry + 0.1)),
+    }
+    for k, (a_, b_) in W.items():
+        if k in skip: continue
+        g = [(g0 + 0.1, g1 + 0.1) for g0, g1 in gaps.get(k, [])]  # wall lines start 0.1 m before the room edge
+        _wall_line(f"{n}Wall_{k}", a_, b_, rz, g, wall, 0.1, lintel=lintel if g else None)
     if skirt:
-        box("Skirt_N", (0, ry - 0.02, 0.06), (2 * rx, 0.04, 0.12), M["darkmetal"])
-        box("Skirt_S", (0, -ry + 0.02, 0.06), (2 * rx, 0.04, 0.12), M["darkmetal"])
-        box("Skirt_E", (rx - 0.02, 0, 0.06), (0.04, 2 * ry, 0.12), M["darkmetal"])
-        box("Skirt_W", (-rx + 0.02, 0, 0.06), (0.04, 2 * ry, 0.12), M["darkmetal"])
+        S_ = {
+            "N": ((cx - rx, cy + ry - 0.02), (cx + rx, cy + ry - 0.02)), "S": ((cx - rx, cy - ry + 0.02), (cx + rx, cy - ry + 0.02)),
+            "E": ((cx + rx - 0.02, cy - ry), (cx + rx - 0.02, cy + ry)), "W": ((cx - rx + 0.02, cy - ry), (cx - rx + 0.02, cy + ry)),
+        }
+        for k, (a_, b_) in S_.items():
+            if k in skip: continue
+            _wall_line(f"{n}Skirt_{k}", a_, b_, 0.12, gaps.get(k, []), M["darkmetal"], 0.04)
     if beams:
-        n = max(2, int(rx * 2 / 2.3))
-        for i in range(n + 1):
-            x = -rx + 0.3 + i * (2 * rx - 0.6) / n
-            box(f"Beam_{i}", (x, 0, rz - 0.08), (0.18, 2 * ry, 0.16), M["darkmetal"])
+        nb = max(2, int(rx * 2 / 2.3))
+        for i in range(nb + 1):
+            x = cx - rx + 0.3 + i * (2 * rx - 0.6) / nb
+            box(f"{n}Beam_{i}", (x, cy, rz - 0.08), (0.18, 2 * ry, 0.16), M["darkmetal"])
+
+
+def annex(name, center, rx, ry, rz, shared, wall=None, floor=None, gaps=None, beams=True):
+    """A side room built against a main-room wall. `shared` is this room's side that touches the main room
+    (that wall is left out; cut the doorway into the main room's wall)."""
+    shell(rx, ry, rz, wall=wall, floor=floor, beams=beams, gaps=gaps, center=center, skip=(shared,), name=name + "_")
+
+
+def partition(name, a, b, h, gaps=(), mat=None, t=0.14, lintel=2.35):
+    """Axis-aligned interior wall from a=(x,y) to b=(x,y) with doorway gaps [(from,to) metres along the wall]."""
+    mat = mat or M["wall"]
+    (x1, y1), (x2, y2) = a, b
+    horiz = abs(y2 - y1) < 1e-6
+    L_ = abs(x2 - x1) if horiz else abs(y2 - y1)
+    cuts = sorted(gaps)
+    segs, cur = [], 0.0
+    for g0, g1 in cuts:
+        if g0 > cur: segs.append((cur, g0))
+        cur = max(cur, g1)
+    if cur < L_: segs.append((cur, L_))
+    def place(nm, u0, u1, z0, z1):
+        um = (u0 + u1) / 2; ul = u1 - u0
+        if horiz:
+            box(nm, (min(x1, x2) + um, y1, (z0 + z1) / 2), (ul, t, z1 - z0), mat)
+        else:
+            box(nm, (x1, min(y1, y2) + um, (z0 + z1) / 2), (t, ul, z1 - z0), mat)
+    for i, (u0, u1) in enumerate(segs):
+        place(f"{name}_{i}", u0, u1, 0, h)
+    for i, (g0, g1) in enumerate(cuts):
+        place(f"{name}_lintel{i}", g0, g1, lintel, h)
+        # door frame posts + hazard stripe on the lintel
+        for k, u in enumerate((g0, g1)):
+            place(f"{name}_post{i}{k}", u - 0.05, u + 0.05, 0, lintel)
+        if horiz:
+            box(f"{name}_haz{i}", (min(x1, x2) + (g0 + g1) / 2, y1, lintel + 0.08), (g1 - g0, t + 0.02, 0.14), M["haz_small"])
+        else:
+            box(f"{name}_haz{i}", (x1, min(y1, y2) + (g0 + g1) / 2, lintel + 0.08), (t + 0.02, g1 - g0, 0.14), M["haz_small"])
 
 
 def light_panel(name, x, y, z, power, w=1.3, d=0.5, color=(0.8, 0.9, 1.0)):
@@ -596,13 +678,13 @@ def blood_smear(name, loc, facing, w, h):
     del n
 
 
-def papers(n, rx, ry, avoid=(), seed=3, clear=1.3):
+def papers(n, rx, ry, avoid=(), seed=3, clear=1.3, center=(0.0, 0.0)):
     rnd = random.Random(seed)
     for i in range(n):
-        px, py = rnd.uniform(-rx + 0.4, rx - 0.4), rnd.uniform(-ry + 0.4, ry - 0.4)
+        px, py = center[0] + rnd.uniform(-rx + 0.4, rx - 0.4), center[1] + rnd.uniform(-ry + 0.4, ry - 0.4)
         if any((px - a[0]) ** 2 + (py - a[1]) ** 2 < clear ** 2 for a in avoid):
             continue
-        p = box(f"Paper_{i}", (px, py, 0.004), (0.21, 0.29, 0.002), M["paper"])
+        p = box(f"Paper_{seed}_{i}", (px, py, 0.004), (0.21, 0.29, 0.002), M["paper"])
         p.rotation_euler = (rnd.uniform(-0.05, 0.05), rnd.uniform(-0.05, 0.05), rnd.uniform(0, 6.28))
 
 
@@ -652,19 +734,41 @@ def sealed_door(name, x, y, facing, label="SEALED", w=1.9, h=2.3):
 
 
 def hazmat_suit(name, loc, facing):
-    """A hanging hazmat suit silhouette on a hook."""
-    x, y, z = loc
-    rot = FACING_ROT[facing]
-    box(f"{name}_torso", (x, y, z), (0.45, 0.25, 0.7), M["hazmat"], 0.08)
-    sphere(f"{name}_hood", (x, y, z + 0.5), 0.17, M["hazmat"], (1, 0.9, 1.1))
-    for s in (-1, 1):
-        if facing in ("-y", "+y"):
-            box(f"{name}_arm{s}", (x + s * 0.28, y, z - 0.05), (0.12, 0.14, 0.62), M["hazmat"], 0.04)
-            box(f"{name}_leg{s}", (x + s * 0.12, y, z - 0.75), (0.17, 0.18, 0.75), M["hazmat"], 0.05)
-        else:
-            box(f"{name}_arm{s}", (x, y + s * 0.28, z - 0.05), (0.14, 0.12, 0.62), M["hazmat"], 0.04)
-            box(f"{name}_leg{s}", (x, y + s * 0.12, z - 0.75), (0.18, 0.17, 0.75), M["hazmat"], 0.05)
-    del rot
+    """A dead worker still in a torn hazmat suit, slumped against the wall (was a blocky silhouette)."""
+    x, y = loc[0], loc[1]
+    n = FACING_VEC[facing]
+    zombie(name, (x - n[0] * 0.15, y - n[1] * 0.15), face=(x + n[0] * 3, y + n[1] * 3), pose="slumped", clothes="hazmat")
+
+
+def bookshelf(name, loc, w, facing, h=2.1, seed=1):
+    """Open shelving unit against a wall with binders, boxes and the odd skull."""
+    rnd = random.Random(seed)
+    x, y = loc
+    n = Vector(FACING_VEC[facing])
+    along = Vector((0, 1, 0)) if facing in ("-x", "+x") else Vector((1, 0, 0))
+    c = Vector((x, y, 0))
+    def sz(a, d, z): return (d, a, z) if facing in ("-x", "+x") else (a, d, z)
+    box(f"{name}_back", tuple(c - n * 0.18 + Vector((0, 0, h / 2))), sz(w, 0.03, h), M["darkmetal"])
+    for s_ in (-1, 1):
+        box(f"{name}_side{s_}", tuple(c + along * s_ * w / 2 + Vector((0, 0, h / 2))), sz(0.04, 0.4, h), M["metal"])
+    for k in range(5):
+        z = 0.08 + k * (h - 0.1) / 4
+        box(f"{name}_board{k}", tuple(c + Vector((0, 0, z))), sz(w, 0.4, 0.03), M["metal"])
+        if k == 4: break
+        u = -w / 2 + 0.08
+        while u < w / 2 - 0.12:
+            kind = rnd.random()
+            if kind < 0.6:
+                bw = rnd.uniform(0.05, 0.09)
+                box(f"{name}_bind{k}_{u:.2f}", tuple(c + along * (u + bw / 2) + n * rnd.uniform(-0.05, 0.03) + Vector((0, 0, z + 0.17))),
+                    sz(bw, 0.28, 0.32), rnd.choice([M["red_paint"], M["teal_paint"], M["white_paint"], M["darkmetal"], M["cardboard"]]))
+                u += bw + 0.01
+            elif kind < 0.85:
+                bw = rnd.uniform(0.25, 0.4)
+                box(f"{name}_box{k}_{u:.2f}", tuple(c + along * (u + bw / 2) + Vector((0, 0, z + 0.14))), sz(bw, 0.32, 0.26), M["cardboard"], 0.01)
+                u += bw + 0.02
+            else:
+                u += rnd.uniform(0.1, 0.3)
 
 
 # ── lifecycle ────────────────────────────────────────────────────────────
@@ -675,7 +779,7 @@ def begin(room, size):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
     col = scene.collection
-    HOTSPOTS.clear(); ANCHORS.clear(); M.clear()
+    HOTSPOTS.clear(); ANCHORS.clear(); ONLY.clear(); M.clear()
     standard_materials()
     return scene
 
@@ -801,12 +905,62 @@ def _spots(nodes, rx, ry, want=10, min_d=1.5, max_d=3.8):
     return [to_three((p.x, p.y, 0)) for p in picked]
 
 
+def _visibility(nodes):
+    """Per node: which hotspots/anchors have a clear line of sight, and which other nodes you can walk to."""
+    dg = bpy.context.evaluated_depsgraph_get()
+    def clear(a, b, slack=0.22):
+        a, b = Vector(a), Vector(b)
+        d = b - a
+        if d.length < 0.05:
+            return True
+        hit, loc, *_ = scene.ray_cast(dg, a, d.normalized(), distance=max(0.0, d.length - slack))
+        return not hit
+    out = {}
+    for nid, pos in nodes.items():
+        P = Vector(pos)
+        hs = [h for h, hp in HOTSPOTS.items() if (Vector(hp) - P).length < 7.5 and clear(P, hp) and (h not in ONLY or nid in ONLY[h])]
+        an = []
+        for aid, a in ANCHORS.items():
+            if aid in ONLY and nid not in ONLY[aid]:
+                continue
+            c = Vector((a["position"][0], -a["position"][2], a["position"][1]))
+            n = Vector((a["normal"][0], -a["normal"][2], a["normal"][1]))
+            if n.dot(P - c) <= 0.02 or (c - P).length > 8.5:
+                continue
+            if clear(P, c, 0.08):
+                an.append(aid)
+        links = []
+        for mid, q in nodes.items():
+            if mid == nid:
+                continue
+            Q = Vector(q)
+            ok = all(clear((P.x, P.y, z), (Q.x, Q.y, z), 0.3) for z in (0.5, 1.2, 1.7))
+            if ok and (Q - P).length < 10:
+                links.append(mid)
+        out[nid] = {"hotspots": hs, "anchors": an, "links": links}
+    # guarantee every node can be reached: link isolated ones to their nearest neighbour
+    for nid, pos in nodes.items():
+        if not out[nid]["links"] and len(nodes) > 1:
+            near = min((m for m in nodes if m != nid), key=lambda m: (Vector(nodes[m]) - Vector(pos)).length)
+            out[nid]["links"].append(near)
+            if nid not in out[near]["links"]:
+                out[near]["links"].append(nid)
+    seen = set(h for v in out.values() for h in v["hotspots"])
+    for h in HOTSPOTS:
+        if h not in seen:
+            print(f"[vis] WARNING hotspot {h} is not visible from any node")
+    for nid, v in out.items():
+        print(f"[vis] {nid}: {len(v['hotspots'])} hotspots, {len(v['anchors'])} anchors, links {v['links']}")
+    return out
+
+
 def finish(nodes, haze=0.022, haze_color=(0.8, 0.85, 0.9), ambient=(0.002, 0.0025, 0.003),
            exposure=0.0, samples=384, start_yaw=None):
     _world(haze, haze_color, ambient)
     _render_settings(exposure, samples)
-    rx, ry, _ = SIZE
-    spots = _spots(nodes, rx, ry)
+    labels = {k: (v[3] if len(v) > 3 else k.replace("_", " ").title()) for k, v in nodes.items()}
+    nodes = {k: tuple(v[:3]) for k, v in nodes.items()}
+    vis = _visibility(nodes)
 
     cam_data = bpy.data.cameras.new("Pano")
     cam_data.type = "PANO"
@@ -822,10 +976,10 @@ def finish(nodes, haze=0.022, haze_color=(0.8, 0.85, 0.9), ambient=(0.002, 0.002
     layout_path = os.path.join(HERE, "..", "src", "rooms", f"{ROOM}.layout.json")
     layout = {
         "room": ROOM,
-        "nodes": {k: {"position": to_three(v), "image": f"/rooms/{ROOM}/{k}.jpg"} for k, v in nodes.items()},
+        "start": list(nodes.keys())[0],
+        "nodes": {k: {"position": to_three(v), "image": f"/rooms/{ROOM}/{k}.jpg", "label": labels[k], "see": {"hotspots": vis[k]["hotspots"], "anchors": vis[k]["anchors"]}, "links": vis[k]["links"]} for k, v in nodes.items()},
         "hotspots": {k: {"position": to_three(v)} for k, v in HOTSPOTS.items()},
         "anchors": ANCHORS,
-        "spots": spots,
     }
     if start_yaw is not None:
         layout["startYaw"] = start_yaw
@@ -843,3 +997,378 @@ def finish(nodes, haze=0.022, haze_color=(0.8, 0.85, 0.9), ambient=(0.002, 0.002
         scene.render.filepath = os.path.join(OUT, f"{ROOM}_{name}{'_preview' if PREVIEW else ''}.png")
         bpy.ops.render.render(write_still=True)
         print("[render] done", name)
+
+
+# ── zombies (CC0 Blender Studio "Human Base Meshes", rigged + posed here) ─────────────────
+BODY_FILE = os.environ.get("ZCTF_BODY_FILE", r"C:/Users/Debayan/Documents/BlenderExtras/Models/human-base-meshes-bundle-v1.4.1/human-base-meshes-bundle-v1.4.1/human_base_meshes_bundle.blend")
+_ZT = {}
+
+# joints for the realistic bodies (A-pose, facing -Y, feet at z=0, centred on x=0); x is the +side (left of the body = +x)
+_BONES = [
+    ("hips", (0, 0.01, 0.93), (0, 0.0, 1.10), None),
+    ("spine", (0, 0.0, 1.10), (0, 0.0, 1.30), "hips"),
+    ("chest", (0, 0.0, 1.30), (0, 0.01, 1.43), "spine"),
+    ("neck", (0, 0.01, 1.43), (0, -0.01, 1.53), "chest"),
+    ("head", (0, -0.01, 1.53), (0, -0.01, 1.70), "neck"),
+]
+for s, sx in (("L", 1), ("R", -1)):
+    _BONES += [
+        (f"shoulder.{s}", (sx * 0.03, 0.0, 1.40), (sx * 0.16, 0.02, 1.41), "chest"),
+        (f"upper_arm.{s}", (sx * 0.17, 0.02, 1.40), (sx * 0.29, 0.03, 1.13), f"shoulder.{s}"),
+        (f"forearm.{s}", (sx * 0.29, 0.03, 1.13), (sx * 0.39, -0.02, 0.88), f"upper_arm.{s}"),
+        (f"hand.{s}", (sx * 0.39, -0.02, 0.88), (sx * 0.43, -0.04, 0.76), f"forearm.{s}"),
+        (f"thigh.{s}", (sx * 0.09, 0.01, 0.92), (sx * 0.10, -0.01, 0.50), "hips"),
+        (f"shin.{s}", (sx * 0.10, -0.01, 0.50), (sx * 0.11, 0.03, 0.09), f"thigh.{s}"),
+        (f"foot.{s}", (sx * 0.11, 0.03, 0.09), (sx * 0.12, -0.11, 0.02), f"shin.{s}"),
+    ]
+
+
+def _gore_mask(N, L, tc, strength=1.0):
+    """0..1 mask: blood around the mouth/chin running down the chest front, and on the hands (object space)."""
+    sep = N.new("ShaderNodeSeparateXYZ"); L.new(tc.outputs["Object"], sep.inputs[0])
+    # chin/chest band: z 1.05..1.58, front (y < 0.02), streaky in z
+    zr = N.new("ShaderNodeMapRange"); zr.inputs["From Min"].default_value = 1.0; zr.inputs["From Max"].default_value = 1.56
+    zr.inputs["To Min"].default_value = 0.0; zr.inputs["To Max"].default_value = 1.0
+    L.new(sep.outputs["Z"], zr.inputs["Value"])
+    yr = N.new("ShaderNodeMapRange"); yr.inputs["From Min"].default_value = 0.03; yr.inputs["From Max"].default_value = -0.08
+    L.new(sep.outputs["Y"], yr.inputs["Value"])
+    xr = N.new("ShaderNodeMath"); xr.operation = "ABSOLUTE"; L.new(sep.outputs["X"], xr.inputs[0])
+    xm = N.new("ShaderNodeMapRange"); xm.inputs["From Min"].default_value = 0.16; xm.inputs["From Max"].default_value = 0.04
+    L.new(xr.outputs[0], xm.inputs["Value"])
+    mp = N.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (14, 14, 1.2)
+    L.new(tc.outputs["Object"], mp.inputs["Vector"])
+    st = N.new("ShaderNodeTexNoise"); st.inputs["Scale"].default_value = 2.5; st.inputs["Detail"].default_value = 6
+    L.new(mp.outputs["Vector"], st.inputs["Vector"])
+    m1 = N.new("ShaderNodeMath"); m1.operation = "MULTIPLY"; L.new(zr.outputs["Result"], m1.inputs[0]); L.new(yr.outputs["Result"], m1.inputs[1])
+    m2 = N.new("ShaderNodeMath"); m2.operation = "MULTIPLY"; L.new(m1.outputs[0], m2.inputs[0]); L.new(xm.outputs["Result"], m2.inputs[1])
+    m3 = N.new("ShaderNodeMath"); m3.operation = "MULTIPLY"; L.new(m2.outputs[0], m3.inputs[0]); L.new(st.outputs["Fac"], m3.inputs[1])
+    gt = N.new("ShaderNodeMath"); gt.operation = "GREATER_THAN"; gt.inputs[1].default_value = 0.22 / strength
+    L.new(m3.outputs[0], gt.inputs[0])
+    # hands: |x| > 0.36 and z < 0.95 in rest pose
+    hx = N.new("ShaderNodeMath"); hx.operation = "GREATER_THAN"; hx.inputs[1].default_value = 0.35; L.new(xr.outputs[0], hx.inputs[0])
+    hz = N.new("ShaderNodeMath"); hz.operation = "LESS_THAN"; hz.inputs[1].default_value = 0.95; L.new(sep.outputs["Z"], hz.inputs[0])
+    hm = N.new("ShaderNodeMath"); hm.operation = "MULTIPLY"; L.new(hx.outputs[0], hm.inputs[0]); L.new(hz.outputs[0], hm.inputs[1])
+    hn = N.new("ShaderNodeMath"); hn.operation = "MULTIPLY"; L.new(hm.outputs[0], hn.inputs[0]); L.new(st.outputs["Fac"], hn.inputs[1])
+    hg = N.new("ShaderNodeMath"); hg.operation = "GREATER_THAN"; hg.inputs[1].default_value = 0.42; L.new(hn.outputs[0], hg.inputs[0])
+    mx = N.new("ShaderNodeMath"); mx.operation = "MAXIMUM"; L.new(gt.outputs[0], mx.inputs[0]); L.new(hg.outputs[0], mx.inputs[1])
+    return mx.outputs[0]
+
+
+def _mat_zskin(name, tone=(0.33, 0.36, 0.27), rot=0.5):
+    """Mottled grey-green dead skin, dark veins, bruising and blood."""
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree; N = nt.nodes; L = nt.links
+    b = N["Principled BSDF"]
+    tc = N.new("ShaderNodeTexCoord")
+    n1 = N.new("ShaderNodeTexNoise"); n1.inputs["Scale"].default_value = 7.0; n1.inputs["Detail"].default_value = 10.0
+    L.new(tc.outputs["Object"], n1.inputs["Vector"])
+    r1 = N.new("ShaderNodeValToRGB")
+    r1.color_ramp.elements[0].position = 0.35; r1.color_ramp.elements[0].color = (tone[0] * 0.45, tone[1] * 0.4, tone[2] * 0.42, 1)
+    r1.color_ramp.elements[1].position = 0.68; r1.color_ramp.elements[1].color = (*tone, 1)
+    e = r1.color_ramp.elements.new(0.5); e.color = (0.32, 0.17, 0.2, 1)  # bruise purple
+    L.new(n1.outputs["Fac"], r1.inputs["Fac"])
+    # veins: thin voronoi edges
+    vor = N.new("ShaderNodeTexVoronoi"); vor.feature = "DISTANCE_TO_EDGE"; vor.inputs["Scale"].default_value = 26.0
+    L.new(tc.outputs["Object"], vor.inputs["Vector"])
+    vr = N.new("ShaderNodeMapRange"); vr.inputs["From Min"].default_value = 0.0; vr.inputs["From Max"].default_value = 0.035
+    vr.inputs["To Min"].default_value = 0.75; vr.inputs["To Max"].default_value = 0.0
+    L.new(vor.outputs["Distance"], vr.inputs["Value"])
+    veins = N.new("ShaderNodeMix"); veins.data_type = "RGBA"
+    veins.inputs["B"].default_value = (0.05, 0.06, 0.08, 1)
+    L.new(vr.outputs["Result"], veins.inputs["Factor"])
+    L.new(r1.outputs["Color"], veins.inputs["A"])
+    # blood blotches (more around hands/mouth height comes from the pose, so just noise here)
+    n2 = N.new("ShaderNodeTexNoise"); n2.inputs["Scale"].default_value = 3.2; n2.inputs["Detail"].default_value = 6.0
+    L.new(tc.outputs["Object"], n2.inputs["Vector"])
+    r2 = N.new("ShaderNodeValToRGB")
+    r2.color_ramp.elements[0].position = 1.0 - rot * 0.42; r2.color_ramp.elements[0].color = (0, 0, 0, 1)
+    r2.color_ramp.elements[1].position = 1.0 - rot * 0.38; r2.color_ramp.elements[1].color = (1, 1, 1, 1)
+    L.new(n2.outputs["Fac"], r2.inputs["Fac"])
+    blood = N.new("ShaderNodeMix"); blood.data_type = "RGBA"
+    blood.inputs["B"].default_value = (0.09, 0.005, 0.004, 1)
+    L.new(r2.outputs["Color"], blood.inputs["Factor"])
+    L.new(veins.outputs["Result"], blood.inputs["A"])
+    gore = _gore_mask(N, L, tc)
+    g2 = N.new("ShaderNodeMix"); g2.data_type = "RGBA"; g2.inputs["B"].default_value = (0.06, 0.003, 0.003, 1)
+    L.new(gore, g2.inputs["Factor"]); L.new(blood.outputs["Result"], g2.inputs["A"])
+    L.new(g2.outputs["Result"], b.inputs["Base Color"])
+    rr = N.new("ShaderNodeMapRange"); rr.inputs["To Min"].default_value = 0.55; rr.inputs["To Max"].default_value = 0.12
+    L.new(r2.outputs["Color"], rr.inputs["Value"])
+    L.new(rr.outputs["Result"], b.inputs["Roughness"])
+    try:
+        b.inputs["Subsurface Weight"].default_value = 0.08
+        b.inputs["Subsurface Radius"].default_value = (0.4, 0.15, 0.1)
+    except Exception:
+        pass
+    bump = N.new("ShaderNodeBump"); bump.inputs["Strength"].default_value = 0.35; bump.inputs["Distance"].default_value = 0.02
+    n3 = N.new("ShaderNodeTexNoise"); n3.inputs["Scale"].default_value = 60.0; n3.inputs["Detail"].default_value = 8.0
+    L.new(tc.outputs["Object"], n3.inputs["Vector"])
+    hsum = N.new("ShaderNodeMath"); hsum.operation = "ADD"
+    L.new(n3.outputs["Fac"], hsum.inputs[0]); L.new(vr.outputs["Result"], hsum.inputs[1])
+    L.new(hsum.outputs[0], bump.inputs["Height"])
+    L.new(bump.outputs["Normal"], b.inputs["Normal"])
+    return m
+
+
+def _mat_rag(name, color, holes=0.5):
+    """Filthy torn cloth: dirt + blood, with ragged holes (alpha) so skin shows through."""
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree; N = nt.nodes; L = nt.links
+    b = N["Principled BSDF"]
+    out = N["Material Output"]
+    tc = N.new("ShaderNodeTexCoord")
+    n1 = N.new("ShaderNodeTexNoise"); n1.inputs["Scale"].default_value = 5.0; n1.inputs["Detail"].default_value = 12.0
+    L.new(tc.outputs["Object"], n1.inputs["Vector"])
+    r1 = N.new("ShaderNodeValToRGB")
+    r1.color_ramp.elements[0].position = 0.3; r1.color_ramp.elements[0].color = (0.06, 0.04, 0.025, 1)
+    r1.color_ramp.elements[1].position = 0.65; r1.color_ramp.elements[1].color = (*color, 1)
+    e = r1.color_ramp.elements.new(0.42); e.color = (0.12, 0.008, 0.006, 1)
+    L.new(n1.outputs["Fac"], r1.inputs["Fac"])
+    gore = _gore_mask(N, L, tc, 1.4)
+    g2 = N.new("ShaderNodeMix"); g2.data_type = "RGBA"; g2.inputs["B"].default_value = (0.07, 0.004, 0.003, 1)
+    L.new(gore, g2.inputs["Factor"]); L.new(r1.outputs["Color"], g2.inputs["A"])
+    L.new(g2.outputs["Result"], b.inputs["Base Color"])
+    b.inputs["Roughness"].default_value = 0.85
+    weave = N.new("ShaderNodeTexWave"); weave.inputs["Scale"].default_value = 180; weave.bands_direction = "DIAGONAL"
+    L.new(tc.outputs["Object"], weave.inputs["Vector"])
+    bump = N.new("ShaderNodeBump"); bump.inputs["Strength"].default_value = 0.12
+    L.new(weave.outputs["Fac"], bump.inputs["Height"])
+    L.new(bump.outputs["Normal"], b.inputs["Normal"])
+    # ragged holes
+    hn = N.new("ShaderNodeTexNoise"); hn.inputs["Scale"].default_value = 4.5; hn.inputs["Detail"].default_value = 14.0; hn.inputs["Roughness"].default_value = 0.7
+    L.new(tc.outputs["Object"], hn.inputs["Vector"])
+    hr = N.new("ShaderNodeValToRGB"); hr.color_ramp.interpolation = "CONSTANT"
+    hr.color_ramp.elements[0].position = 0.0; hr.color_ramp.elements[0].color = (0, 0, 0, 1)
+    hr.color_ramp.elements[1].position = 0.38 + holes * 0.12; hr.color_ramp.elements[1].color = (1, 1, 1, 1)
+    L.new(hn.outputs["Fac"], hr.inputs["Fac"])
+    tr = N.new("ShaderNodeBsdfTransparent")
+    mix = N.new("ShaderNodeMixShader")
+    sep = N.new("ShaderNodeSeparateColor")
+    L.new(hr.outputs["Color"], sep.inputs[0])
+    L.new(sep.outputs[0], mix.inputs["Fac"])
+    L.new(tr.outputs[0], mix.inputs[1])
+    L.new(b.outputs[0], mix.inputs[2])
+    L.new(mix.outputs[0], out.inputs["Surface"])
+    return m
+
+
+def _zombie_template(gender):
+    """Load + rig a body once per file run; zombies share its mesh data."""
+    key = gender
+    if key in _ZT:
+        return _ZT[key]
+    src = f"GEO-body_{gender}_realistic"
+    if not os.path.exists(BODY_FILE):
+        print("[zombie] body file missing:", BODY_FILE)
+        _ZT[key] = None
+        return None
+    with bpy.data.libraries.load(BODY_FILE, link=False) as (df, dt):
+        dt.objects = [src]
+    body = dt.objects[0]
+    if body is None:
+        _ZT[key] = None
+        return None
+    col.objects.link(body)
+    for mo in list(body.modifiers):
+        body.modifiers.remove(mo)
+    for c in list(body.children):
+        bpy.data.objects.remove(c, do_unlink=True)
+    # centre on origin, feet on the floor
+    me = body.data
+    xs = [v.co.x for v in me.vertices]
+    body.location = (0, 0, 0)
+    off = (min(xs) + max(xs)) / 2
+    for v in me.vertices:
+        v.co.x -= off
+    body.name = f"ZT_body_{gender}"
+    for p in me.polygons:
+        p.use_smooth = True
+    # armature
+    ad = bpy.data.armatures.new(f"ZT_rig_{gender}")
+    rig = bpy.data.objects.new(f"ZT_rig_{gender}", ad)
+    col.objects.link(rig)
+    bpy.ops.object.select_all(action="DESELECT")
+    bpy.context.view_layer.objects.active = rig
+    bpy.ops.object.mode_set(mode="EDIT")
+    sc = 0.975 if gender == "female" else 1.0
+    for nm, h, t, par in _BONES:
+        eb = ad.edit_bones.new(nm)
+        eb.head = (h[0] * sc, h[1], h[2] * sc); eb.tail = (t[0] * sc, t[1], t[2] * sc)
+        if par:
+            eb.parent = ad.edit_bones[par]
+            eb.use_connect = False
+    bpy.ops.object.mode_set(mode="OBJECT")
+    bpy.ops.object.select_all(action="DESELECT")
+    body.select_set(True); rig.select_set(True)
+    bpy.context.view_layer.objects.active = rig
+    try:
+        bpy.ops.object.parent_set(type="ARMATURE_AUTO")
+    except Exception as ex:
+        print("[zombie] auto weights failed, using envelopes", ex)
+        bpy.ops.object.parent_set(type="ARMATURE_ENVELOPE")
+    # rag clothes: torso + thighs shell, pushed out a little; keeps the same vertex groups so it deforms with the rig
+    cloth = body.copy(); cloth.data = body.data.copy(); cloth.name = f"ZT_cloth_{gender}"
+    col.objects.link(cloth)
+    import bmesh
+    bm = bmesh.new(); bm.from_mesh(cloth.data)
+    def _keep(c):
+        if c.z > 1.47 or c.z < 0.1: return False          # no head, no feet
+        if abs(c.x) > 0.31 and c.z < 1.3: return False     # bare forearms + hands
+        return True
+    kill = [f for f in bm.faces if not _keep(f.calc_center_median())]
+    bmesh.ops.delete(bm, geom=kill, context="FACES")
+    nz = random.Random(7)
+    for v in bm.verts:
+        c = v.co
+        wob = 0.5 + 0.5 * math.sin(c.z * 38 + c.x * 11) * math.sin(c.x * 23 + c.y * 17)
+        v.co += v.normal * (0.016 + 0.012 * wob)
+    bm.to_mesh(cloth.data); bm.free()
+    cloth.parent = rig
+    sol = cloth.modifiers.new("solid", "SOLIDIFY"); sol.thickness = 0.005
+    # matted hair: the scalp, pushed out, with a dark stringy material
+    hair = body.copy(); hair.data = body.data.copy(); hair.name = f"ZT_hair_{gender}"
+    col.objects.link(hair)
+    bm = bmesh.new(); bm.from_mesh(hair.data)
+    def _scalp(c):
+        return c.z > 1.6 or (c.z > 1.5 and c.y > 0.0) or (c.z > 1.57 and c.y > -0.06)
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if not _scalp(f.calc_center_median())], context="FACES")
+    for v in bm.verts:
+        v.co += v.normal * (0.008 + 0.006 * nz.random())
+    bm.to_mesh(hair.data); bm.free()
+    hair.parent = rig
+    hm = bpy.data.materials.new("ZHair"); hm.use_nodes = True
+    hb = hm.node_tree.nodes["Principled BSDF"]; hb.inputs["Base Color"].default_value = (0.012, 0.01, 0.008, 1); hb.inputs["Roughness"].default_value = 0.5
+    hw = hm.node_tree.nodes.new("ShaderNodeTexWave"); hw.inputs["Scale"].default_value = 90; hw.bands_direction = "Z"; hw.inputs["Distortion"].default_value = 6
+    hbump = hm.node_tree.nodes.new("ShaderNodeBump"); hbump.inputs["Strength"].default_value = 0.6
+    hm.node_tree.links.new(hw.outputs["Fac"], hbump.inputs["Height"]); hm.node_tree.links.new(hbump.outputs["Normal"], hb.inputs["Normal"])
+    hair.data.materials.clear(); hair.data.materials.append(hm)
+    for o in (body, rig, cloth, hair):
+        o.hide_render = True; o.hide_set(True)
+    _ZT[key] = (body, rig, cloth, hair)
+    return _ZT[key]
+
+
+# Poses as bone DIRECTIONS in the body's own frame (front = -Y, up = +Z, the body's left = +X).
+_ZPOSES = {
+    "shamble": {"spine": (0, -0.25, 1), "chest": (0.05, -0.3, 1), "neck": (0.15, -0.5, 1), "head": (0.4, -0.45, 1),
+                "upper_arm.L": (0.25, -0.85, -0.45), "forearm.L": (0.1, -1, -0.25), "hand.L": (0.05, -1, -0.7),
+                "upper_arm.R": (-0.35, -0.45, -0.85), "forearm.R": (-0.1, -0.9, -0.55), "hand.R": (0, -0.6, -1),
+                "thigh.L": (0.05, -0.25, -1), "shin.L": (0.05, 0.15, -1), "thigh.R": (-0.06, 0.12, -1), "shin.R": (0, 0.22, -1)},
+    "reaching": {"spine": (0, -0.2, 1), "chest": (0, -0.15, 1), "neck": (0, -0.35, 1), "head": (0.1, -0.25, 1),
+                 "upper_arm.L": (0.22, -1, 0.05), "forearm.L": (0.06, -1, 0.12), "hand.L": (0.05, -1, -0.2),
+                 "upper_arm.R": (-0.2, -1, 0.0), "forearm.R": (-0.05, -1, 0.1), "hand.R": (0, -1, -0.25),
+                 "thigh.L": (0.05, -0.3, -1), "shin.L": (0.03, 0.1, -1), "thigh.R": (-0.05, 0.15, -1), "shin.R": (0, 0.25, -1)},
+    "lurch": {"spine": (0.15, -0.45, 1), "chest": (0.1, -0.3, 1), "neck": (-0.25, -0.4, 1), "head": (-0.5, -0.35, 1),
+              "upper_arm.L": (0.1, -1, -0.12), "forearm.L": (0.0, -1, -0.05), "hand.L": (0, -1, -0.4),
+              "upper_arm.R": (-0.3, 0.15, -1), "forearm.R": (-0.2, -0.15, -1),
+              "thigh.L": (0.05, -0.55, -1), "shin.L": (0, 0.1, -1), "thigh.R": (-0.05, 0.38, -1), "shin.R": (0, 0.55, -1)},
+    "slumped": {"spine": (0, 0.3, 1), "chest": (0.1, 0.12, 1), "neck": (0.3, -0.35, 1), "head": (0.55, -0.7, 0.55),
+                "upper_arm.L": (0.45, 0.0, -1), "forearm.L": (0.35, -0.7, -0.45), "upper_arm.R": (-0.3, -0.2, -1), "forearm.R": (-0.15, -0.9, -0.2),
+                "thigh.L": (0.25, -1, 0.4), "shin.L": (0.08, -0.25, -1), "thigh.R": (-0.18, -1, 0.05), "shin.R": (-0.1, -1, -0.15)},
+    "feeding": {"spine": (0, -0.8, 0.6), "chest": (0, -0.9, 0.35), "neck": (0, -0.9, 0.1), "head": (0.15, -0.6, -0.8),
+                "upper_arm.L": (0.25, -0.55, -0.8), "forearm.L": (0.1, -0.35, -1), "upper_arm.R": (-0.25, -0.6, -0.8), "forearm.R": (-0.1, -0.4, -1),
+                "thigh.L": (0.15, -0.45, -1), "shin.L": (0.02, 1, -0.12), "thigh.R": (-0.15, -0.4, -1), "shin.R": (-0.02, 1, -0.12)},
+    "dead": {"neck": (0.3, 0, 1), "head": (0.75, -0.2, 0.6),
+             "upper_arm.L": (1, -0.1, 0.25), "forearm.L": (0.8, -0.5, 0.6), "upper_arm.R": (-0.6, -0.1, -0.8), "forearm.R": (-0.3, -0.35, -1),
+             "thigh.L": (0.28, 0, -1), "shin.L": (0.3, -0.2, -1), "thigh.R": (-0.12, 0, -1), "shin.R": (-0.1, 0.0, -1)},
+}
+# how far the hips drop for poses that sit or kneel
+_ZDROP = {"slumped": 0.76, "feeding": 0.47}
+
+
+def _pose(rig, P, rnd):
+    """Aim each listed bone along its target direction (root to leaf), with a little random variation."""
+    from mathutils import Matrix
+    order = [b[0] for b in _BONES]
+    for nm in order:
+        if nm not in P:
+            continue
+        pb = rig.pose.bones[nm]
+        d = Vector(P[nm]) + Vector((rnd.uniform(-0.12, 0.12), rnd.uniform(-0.12, 0.12), rnd.uniform(-0.08, 0.08)))
+        d.normalize()
+        bpy.context.view_layer.update()
+        M_ = pb.matrix.copy()
+        y = M_.col[1].to_3d().normalized()
+        q = y.rotation_difference(d)
+        head = M_.to_translation()
+        R = q.to_matrix().to_4x4() @ Matrix(M_.to_3x3()).to_4x4()
+        pb.matrix = Matrix.Translation(head) @ R
+    bpy.context.view_layer.update()
+
+
+_CLOTHES = {"labcoat": (0.62, 0.62, 0.58), "scrubs": (0.12, 0.26, 0.3), "hazmat": (0.7, 0.48, 0.05), "guard": (0.08, 0.09, 0.1), "tech": (0.25, 0.22, 0.17)}
+
+
+def zombie(name, loc, face=None, rotz=None, pose="shamble", gender="male", clothes="labcoat", tone=None, scale=1.0, lie=False):
+    """A posed zombie figure facing the point `face` (x, y). `lie` lays it on its back (use with pose='dead')."""
+    if rotz is None:
+        fx, fy = face if face else (0.0, 0.0)
+        rotz = math.atan2(fy - loc[1], fx - loc[0]) + PI / 2  # the body's front is -Y
+    t = _zombie_template(gender)
+    if t is None:
+        # fallback silhouette if the CC0 body file isn't available
+        box(f"{name}_sil", (loc[0], loc[1], 0.85), (0.4, 0.25, 1.7), M["darkmetal"], 0.1)
+        return None
+    body, rig, cloth, hair = t
+    rnd = random.Random(hash(name) & 0xffff)
+    r2 = rig.copy(); r2.data = rig.data  # pose lives on the object, rig data can be shared
+    r2.name = f"{name}_rig"; col.objects.link(r2)
+    b2 = body.copy(); b2.name = f"{name}_body"; col.objects.link(b2)
+    c2 = cloth.copy(); c2.name = f"{name}_cloth"; col.objects.link(c2)
+    h2 = hair.copy(); h2.name = f"{name}_hair"; col.objects.link(h2)
+    for o in (b2, c2, h2):
+        o.parent = r2
+        o.hide_render = False; o.hide_set(False)
+        for mo in o.modifiers:
+            if mo.type == "ARMATURE":
+                mo.object = r2
+    r2.hide_render = False
+    tone = tone or rnd.choice([(0.19, 0.22, 0.15), (0.24, 0.22, 0.18), (0.18, 0.21, 0.2), (0.26, 0.21, 0.19)])
+    skin = _mat_zskin(f"{name}_skin", tone, rot=rnd.uniform(0.35, 0.7))
+    rag = _mat_rag(f"{name}_rag", _CLOTHES.get(clothes, _CLOTHES["labcoat"]), holes=rnd.uniform(0.3, 0.8))
+    for o, mt in ((b2, skin), (c2, rag)):
+        if not o.data.materials:
+            o.data.materials.append(None)  # one slot on the shared mesh; the material itself is per object
+        o.material_slots[0].link = "OBJECT"
+        o.material_slots[0].material = mt
+    sub = b2.modifiers.new("sub", "SUBSURF"); sub.levels = 0; sub.render_levels = 1
+    # pose
+    r2.rotation_euler = (0, 0, 0); r2.location = (0, 0, 0)
+    _pose(r2, _ZPOSES.get(pose, _ZPOSES["shamble"]), rnd)
+    r2.scale = (scale, scale, scale)
+    if lie:
+        r2.rotation_euler = (PI / 2, 0, rotz)
+        r2.location = (loc[0], loc[1], 0.13 * scale)
+    else:
+        r2.rotation_euler = (0, 0, rotz)
+        drop = _ZDROP.get(pose, 0.0)
+        r2.location = (loc[0], loc[1], (loc[2] if len(loc) > 2 else 0.0) - drop * scale)
+    return r2
+
+
+def skull(name, loc, rot=(0, 0, 0), s=1.0):
+    """A real skull mesh from the same CC0 bundle (props: shelves, floors, specimen jars)."""
+    key = "skull"
+    if key not in _ZT:
+        _ZT[key] = None
+        if os.path.exists(BODY_FILE):
+            with bpy.data.libraries.load(BODY_FILE, link=False) as (df, dt):
+                dt.objects = ["Skull - Planar"]
+            o = dt.objects[0]
+            if o:
+                col.objects.link(o)
+                for mo in list(o.modifiers):
+                    if mo.type != "SUBSURF":
+                        o.modifiers.remove(mo)
+                o.hide_render = True; o.hide_set(True)
+                o.data.materials.clear(); o.data.materials.append(mat_grimy("Bone", (0.55, 0.5, 0.4), 0.6, 0.0, 0.5, 9.0, False))
+                _ZT[key] = o
+    t = _ZT[key]
+    if not t:
+        return sphere(name, loc, 0.1 * s, M["paper"])
+    o = t.copy(); o.name = name; col.objects.link(o)
+    o.hide_render = False; o.hide_set(False)
+    o.location = loc; o.rotation_euler = rot; o.scale = (s, s, s)
+    return o

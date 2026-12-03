@@ -51,6 +51,8 @@ module.exports = {
           ? { label: "Vial rack", kind: "grid", title: "VIAL LABELS", cols: ["A", "B", "C", "D"], rows: ["1", "2", "3"], cells: POSITIONS.map((p) => String(v.labels[p])) }
           : { label: "Vial rack", kind: "locked", role: "tech", text: "The labels are microprint. Only the Lab Tech's scope can read them." },
         tank: { label: "Specimen tank", kind: "text", title: "SUBJECT 11", text: "Tag: “Volunteer · Night Shift”. The shape inside is curled up like it's sleeping. Its fingers twitch when you get close." },
+        corkboard: { label: "Marsh's corkboard", kind: "text", title: "PINNED NOTES", text: "A shift rota with one slot circled in red: THE DIRECTOR, 01:00 to 02:00.\nA photo of the night-shift volunteers: eleven faces, ten crossed out.\nA sticky note in Marsh's hand: “If I'm wrong about the Director, burn this.”" },
+        cell: { label: "Containment cell", kind: "text", title: "CELL 2 · DO NOT OPEN", text: "It presses its face to the glass every time you move. The door log shows it was opened from the inside at 01:49. Then closed again. From the inside." },
         synth: { label: "Synthesizer", kind: "keypad", length: 3, title: "ARC-7 SYNTHESIZER", text: "Enter the three vial readings in Marsh's order." },
       },
       answer: { hotspot: "synth", kind: "digits", length: 3 },

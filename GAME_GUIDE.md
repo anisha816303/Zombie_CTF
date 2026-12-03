@@ -62,7 +62,10 @@ Each round has two steps:
    team. Find them and ask. **Ping** buzzes their phone so they raise a hand. You're also carrying
    fragments for other teams, so people will come looking for you. This is the main mixing moment.
 2. **The room.** A 360° room you look around in by moving your phone (or swiping, in settings).
-   Your teammates appear as hazmat figures, and their helmets turn to where they're looking.
+   Every room has **3–4 places** you can walk to (a main space plus side rooms such as Marsh's
+   office or the morgue). Tap the yellow floor arrows, or the place buttons at the bottom. Clues
+   are spread across the places, so teams split up and call things out to each other.
+   **👥** lists the people in your team, their roles, and which place each one is standing in.
    Everyone has a **role**, and each role sees information nobody else does. The answer
    only comes out of putting it together, out loud.
 
@@ -113,7 +116,7 @@ Bots don't hold roles.
 
 ---
 
-## Zombies (from round 3 onwards)
+## Zombies: the Hive (from round 3 onwards)
 
 Everyone starts human. After round 3 (host can change it), the scanners flag **anomalies**:
 about **1 in 15 players** (at least 1) secretly become zombies. Their phone tells them privately.
@@ -121,30 +124,48 @@ The projector and every phone show only the *number* of anomalies, never names.
 
 Infection only happens through the game, never by touch.
 
-### What a zombie does
-Open **☰ → Bio-monitor** (humans see "Vitals nominal" there, so nobody can tell from someone's screen).
+### The race
+From the next round on, **zombies stop playing with the humans**. They form their own hidden
+**Hive teams** (about 4 per team) and race through their own rooms while the humans play theirs:
 
-1. **Hunger task** (one per round), for example:
-   - "Learn team VIPER's 3-digit door code. They'll be saying it out loud."
-   - "Find out which digit Priya is carrying (a key fragment for team KESTREL)."
+| Hive room | Roles | Answer |
+|---|---|---|
+| 🐾 **The Vents**: a duct junction with six numbered shafts | **Tracker** smells which three shafts the humans crawled through, numbered 1-2-3 · **Crawler** reads each shaft's damper dial | the damper digits along the scent trail (3) |
+| 🔥 **Bio-waste Incinerator** | **Manifest** has the burn order by drum colour · **Scanner** reads the scorched tag on each drum | the tags in burn order (4) |
+| ❄️ **Cold Storage**: five cryo pods | **Watcher** reads each pod's temperature · **Engineer** reads each pod's ID | the IDs of the three warmest pods, warmest first (3) |
 
-   Typing the right answer **feeds** you and earns a **bite**. So zombies have every reason to mingle,
-   eavesdrop and ask innocent-sounding questions.
-2. **Bite.** Pick any human. They don't turn immediately: they turn **the next time their team
-   solves something** (or at the end of the round). Nobody can tell who bit whom.
-3. **The hive is limited.** Only so many bites land per round for the whole pack: 10% of the
-   living humans, at least 1. First come, first fed. This keeps the infection growing steadily, not doubling.
-4. Zombies still play their team's puzzles normally. Sabotage is their choice, but their team
-   solving things is also how their bites land.
-5. In the finale **a zombie's hold doesn't count**. They're told: "Pretend anyway."
+A Hive team works through the rooms in a loop, **as many as it can in a round**:
 
-### Quarantine votes (after each round, once the outbreak has happened)
+1. **The hatch.** The hatch into the next room is rusted shut. It opens with the **door code of a
+   human team that's still hunting for fragments** (the phone names the team). Zombies go and
+   eavesdrop, or ask innocent questions. Otherwise it rusts open by itself after 4 minutes.
+2. **The room.** Same idea as the human rooms: roles, places, talking. One zombie alone holds every role.
+3. **Fed.** Each cleared room earns the Hive team **bites** (one for every two active members, at
+   least one). Then the next room opens 12 seconds later.
+
+### Bites
+- A bite **marks a human whose team hasn't cleared its room yet**. A team that clears its room is
+  **sealed** for the rest of the round: the Hive can't reach any of them. So speed protects humans.
+- Nobody notices anything during the round. **At the end of the round, everyone marked turns**,
+  is told privately, and hunts with the Hive from the next round.
+- Bites that aren't used fade at the end of the round.
+- The projector shows **Hive activity** (hunts completed and how many survivors are marked), never who.
+- Humans see a warning on their door screen: clear your room fast, don't say your code near strangers.
+
+So the race decides the night: humans clearing rooms fast keep themselves human and make the
+finale easier; a fast Hive grows, and fewer humans are left to hold.
+
+### Scan votes (after each round, once the outbreak has happened)
 - Everyone votes on their phone for who they think is infected. Votes can change until the timer ends (60 s).
+  A good clue: who wasn't in any team this round?
 - The most-voted person is **scanned**, but only if they got at least max(2, 15% of voters).
-  - **Infected →** quarantined. They can't bite any more, and their hold won't count in the finale.
-    They keep playing with their team (they're still in the room, still your friend).
+  - **Turned this very round →** caught early: ARC-7 **cures** them and they're human again
+    (Marsh's note: "stage two can still come back").
+  - **Infected for longer →** **contained**. They keep helping their Hive team solve rooms, but they
+    earn no bites and their hold won't count in the finale.
   - **Clean →** wasted ARC-7. The finale needs **5% more** people holding.
 - No clear majority means nobody is scanned.
+- In the finale **a zombie's hold doesn't count**. They're told: "Pretend anyway."
 
 ---
 
@@ -159,7 +180,7 @@ Every phone turns into one giant **HOLD** button. The projector shows `holding /
 - Hold the threshold together for **3 seconds** within 2 minutes → **Humans win.**
   Otherwise → **The Hive wins.**
 
-Solving more rooms all night makes the finale easier. Wrongly scanning humans makes it harder.
+Solving more rooms all night makes the finale easier, and keeps more people human. Wrongly scanning humans makes it harder.
 
 ### Endings
 - **Humans:** "OVERRIDE REVERSED". ARC-7 floods the vents and the infected wake up as themselves. You walk out into a grey Bangalore dawn, together.
@@ -181,6 +202,7 @@ You need: a laptop or phone for the **host console** (`/#host`), a TV or project
 | Round 1 | **▶ START ROUND 1** | "Your door's key is in someone else's pocket. Go find them." |
 | During rounds | Watch the Teams tab. **Give hint** or **Force ▶** a team that's stuck | Walk around. Push people towards the method, not the answer. |
 | After round 3 | Outbreak screen appears by itself | "The scanners found something. Some of you are not who you were an hour ago." |
+| Rounds 4–6 | The Hive plays its own rooms; the projector shows Hive activity | "Something is moving in the vents. Clear your room and you're sealed in." |
 | Votes | The vote runs for 60 s, then **NEXT** shows the result | Read the scan result out dramatically. |
 | After round 6 | **NEXT** → Finale | Count down from 3 out loud. Everyone presses together. |
 | Ending | Projector shows the result and the infected | Applause for patient zero. Then food, music, talking. |
@@ -191,6 +213,8 @@ length, vote and finale seconds), bots for testing, and **Reset** (back to the l
 players; registrations and tickets are always kept).
 
 The Teams tab shows every team's door code, answer and fragment holders, so you can always rescue a team.
+Hive teams are listed there too (☣, with their room, hunts and bites ready, and the prey's code that opens their hatch).
+Settings also has **Hive hatch auto-opens after (s)** (default 240).
 
 ---
 
@@ -202,4 +226,5 @@ The Teams tab shows every team's door code, answer and fragment holders, so you 
 - **No props, no QR codes**: just phones, a projector and people.
 - **Reading kept short**: the puzzles are visual (rooms, monitors, waves, compass) and audio (damaged recordings).
 - **Sound**: station ambience and stingers (door, solve, wrong code, outbreak klaxon, infection heartbeat, scan, finale, endings) are generated live in the browser, with no files. The hum ducks while a voice log plays. ☰ → Sound toggles it.
-- **Never awkward**: zombies are social deduction, not confrontation; quarantined players keep playing with their team.
+- **Never awkward**: zombies are social deduction, not confrontation; contained players keep playing with their Hive team, and fresh infections can be cured.
+- **Rooms you can walk around**: every room is rendered in Blender as several 360° viewpoints, and each viewpoint only shows the clues you could actually see from there. The zombies in the rooms are posed CC0 human figures (Blender Studio's Human Base Meshes), rigged and dressed in the scene scripts.

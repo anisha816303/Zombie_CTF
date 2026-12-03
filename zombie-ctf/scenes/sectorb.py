@@ -6,7 +6,10 @@ from station import box, cyl, text, M, PI
 
 RX, RY, RZ = 5.0, 3.2, 3.4
 S.begin("sectorb", (RX, RY, RZ))
-S.shell(RX, RY, RZ, wall=S.mat_wall((0.4, 0.4, 0.37), (0.35, 0.3, 0.12)), floor=S.mat_floor(0.5, (0.09, 0.09, 0.085), 0.5))
+WALL = S.mat_wall((0.4, 0.4, 0.37), (0.35, 0.3, 0.12))
+FLOOR = S.mat_floor(0.5, (0.09, 0.09, 0.085), 0.5)
+# doorways: west → decon showers, north (between BIO and RAD) → hazmat lockers
+S.shell(RX, RY, RZ, wall=WALL, floor=FLOOR, gaps={"W": [(RY - 0.7, RY + 0.7)], "N": [(RX - 1.85, RX - 0.75)]})
 random.seed(21)
 
 for (x, y, p) in [(-3.2, 0, 0.5), (-1.0, 0, 0.0), (1.2, 0, 0.75), (3.4, 0, 0.0)]:
@@ -44,14 +47,12 @@ for i, (name, x, side) in enumerate(HAZ):
     S.hotspot(f"valve_{name}", (x, py - sgn * 0.34, 1.3))
     S.point_light(f"ValveLamp_{name}", (x, wall_y - sgn * 0.7, 2.6), 14, (1.0, 0.85, 0.6), 0.2)
 
-# ── WEST: bare concrete for UV writing, hazmat suits, beacon ────────────
-S.anchor("uvwall", (-RX + 0.0, 0.0, 1.55), "+x", 2.6, 1.3)
-S.hotspot("uvwall", (-RX + 0.05, 0.0, 1.55))
-for i, y in enumerate((-2.3, -1.75, 1.75, 2.3)):
-    S.hazmat_suit(f"Suit_{i}", (-RX + 0.25, y, 1.55), "+x")
-    box(f"Hook_{i}", (-RX + 0.08, y, 2.2), (0.15, 0.03, 0.03), M["steel"])
+# ── WEST wall: beacon over the shower doorway, two workers who never got their suits off ──
+for i, y in enumerate((-2.35, 2.35)):
+    S.hazmat_suit(f"Suit_{i}", (-RX + 0.3, y, 1.55), "+x")
 S.emergency_beacon("Beacon", (-RX + 0.06, 0.0, 2.75), "+x", 260)
 text("SectorSign", "SECTOR B · DECONTAMINATION", (-RX + 0.02, 0, 3.05), "+x", 0.14, M["txt_white"])
+text("ShowerSign", "DECON SHOWERS", (-RX + 0.02, -1.2, 2.5), "+x", 0.12, M["txt_yellow"])
 
 # ── EAST: decon gate + keypad ───────────────────────────────────────────
 S.sealed_door("Gate", RX - 0.03, 0.0, "-x", label="DECON GATE", w=2.1, h=2.5)
@@ -88,4 +89,53 @@ S.floor_strips(RX, RY)
 S.cables("CabN", (-RX + 0.3, RY - 0.1, 3.1), (RX - 0.3, RY - 0.1, 3.1), sag=0.25, n=3, seed=4)
 S.cables("CabS", (-RX + 0.3, -RY + 0.1, 3.1), (RX - 0.3, -RY + 0.1, 3.1), sag=0.3, n=3, seed=6)
 
-S.finish({"main": (0.0, 0.0, 1.6)}, haze=0.035, haze_color=(0.9, 0.85, 0.75))
+S.zombie("GateCrawler", (3.9, -1.9), face=(RX, 0), pose="feeding", clothes="tech")
+S.zombie("ValveDead", (-1.2, -2.2), rotz=-0.4, pose="dead", clothes="hazmat", lie=True)
+
+# ══ DECON SHOWERS (west annex): the UV message is on the far wall ══════════
+SXc, SRX, SRY = -RX - 0.1 - 2.2, 2.2, 2.4
+TILE = S.mat_floor(0.2, (0.5, 0.55, 0.52), 0.35)
+S.annex("Showers", (SXc, 0.0), SRX, SRY, 3.0, "E", wall=S.mat_wall((0.55, 0.6, 0.58), (0.3, 0.42, 0.4), 0.6), floor=TILE, beams=False)
+S.light_panel("ShowerPanel", SXc - 0.9, 0.9, 2.98, 0.25, color=(0.7, 0.95, 0.85))
+S.anchor("uvwall", (SXc - SRX + 0.0, 0.0, 1.55), "+x", 2.6, 1.3)
+S.hotspot("uvwall", (SXc - SRX + 0.05, 0.0, 1.55))
+S.point_light("UVLamp", (SXc - SRX + 1.2, 0.0, 2.6), 30, (0.45, 0.2, 1.0), 0.3)
+# stalls along north + south walls: frosted glass dividers, shower heads, drains
+for sgn in (1, -1):
+    for k in range(3):
+        sx = SXc - 1.3 + k * 1.2
+        box(f"Stall_{sgn}_{k}", (sx - 0.6, sgn * (SRY - 0.6), 1.1), (0.04, 1.2, 2.2), M["frosted"])
+        cyl(f"Head_{sgn}_{k}", (sx, sgn * (SRY - 0.25), 2.3), 0.09, 0.05, M["steel"], rot=(PI / 2, 0, 0))
+        box(f"SDrain_{sgn}_{k}", (sx, sgn * (SRY - 0.6), 0.004), (0.25, 0.25, 0.008), M["darkmetal"])
+S.zombie("ShowerZ", (SXc - 0.1, SRY - 0.6), face=(SXc + 1.5, 0), pose="shamble", clothes="scrubs", gender="female")
+S.zombie("ShowerDead", (SXc + 0.5, -SRY + 0.7), rotz=1.2, pose="dead", clothes="hazmat", lie=True)
+S.blood_pool("ShowerPool", SXc + 0.4, -SRY + 0.9, 0.9, 0.6, 0.2, mat=S.mat_liquid("BloodWater", (0.12, 0.01, 0.01), 0.0))
+S.blood_smear("ShowerSmear", (SXc - SRX + 0.02, -1.6, 1.1), "+x", 0.4, 0.9)
+text("ShowerWarn", "STRIP · SCRUB · 90 SECONDS", (SXc + SRX - 0.02 - 0.0, 0, 2.6), "-x", 0.1, M["txt_black"])
+
+# ══ HAZMAT LOCKERS (north annex) ═══════════════════════════════════════════
+LXc, LYc, LRX, LRY = -1.3, RY + 0.1 + 1.8, 2.2, 1.8
+S.annex("Lockers", (LXc, LYc), LRX, LRY, 3.0, "S", wall=WALL, floor=FLOOR, beams=False)
+S.light_panel("LockerPanel", LXc + 1.1, LYc + 0.7, 2.98, 0.45, color=(1.0, 0.9, 0.7))
+for k in range(7):
+    lx = LXc - LRX + 0.35 + k * 0.62
+    open_ = k in (2, 5)
+    box(f"Locker_{k}", (lx, LYc + LRY - 0.3, 1.0), (0.58, 0.5, 2.0), M["teal_paint"] if k % 2 else M["metal"], 0.01)
+    if open_:
+        box(f"LockerDoor_{k}", (lx + 0.45, LYc + LRY - 0.75, 1.0), (0.02, 0.55, 1.9), M["metal"], rot=(0, 0, 0.9))
+    text(f"LockerNo_{k}", f"B-{k + 11}", (lx, LYc + LRY - 0.56, 1.8), "-y", 0.07, M["txt_white"])
+box("Bench", (LXc, LYc + 0.2, 0.45), (3.0, 0.4, 0.06), M["wood"], 0.01)
+for x_ in (-1.2, 1.2):
+    box(f"BenchLeg_{x_}", (LXc + x_, LYc + 0.2, 0.22), (0.06, 0.35, 0.44), M["darkmetal"])
+S.hotspot("locker", (LXc - LRX + 0.35 + 5 * 0.62, LYc + LRY - 0.6, 1.3))
+S.zombie("LockerZ", (LXc + 1.4, LYc - 0.5), face=(LXc - 0.5, LYc - LRY - 1.0), pose="lurch", clothes="hazmat")
+S.zombie("LockerSlump", (LXc - LRX + 0.4, LYc - 0.6), face=(LXc + 1, LYc), pose="slumped", clothes="tech", gender="female")
+S.skull("LockerSkull", (LXc - 0.3, LYc + 0.2, 0.52), (0, 0.3, 1.2), 1.0)
+S.blood_pool("LockerPool", LXc + 0.6, LYc - 0.7, 0.8, 0.4, 1.0)
+
+S.finish({
+    "valves": (-2.4, 0.0, 1.6, "Valve bank"),
+    "gate": (2.6, 0.0, 1.6, "Decon gate"),
+    "showers": (SXc + 0.6, 0.0, 1.6, "Decon showers"),
+    "lockers": (LXc, LYc - 0.6, 1.6, "Hazmat lockers"),
+}, haze=0.035, haze_color=(0.9, 0.85, 0.75))

@@ -1,0 +1,355 @@
+{
+ "room": "coldstore",
+ "start": "hall",
+ "nodes": {
+  "hall": {
+   "position": [
+    0.0,
+    1.6,
+    -0.6
+   ],
+   "image": "/rooms/coldstore/hall.jpg",
+   "label": "Pod hall",
+   "see": {
+    "hotspots": [
+     "pod_1",
+     "pod_2",
+     "pod_3",
+     "pod_4",
+     "pod_5",
+     "release"
+    ],
+    "anchors": [
+     "temp_1",
+     "podid_1",
+     "temp_2",
+     "podid_2",
+     "temp_3",
+     "podid_3",
+     "temp_4",
+     "podid_4",
+     "temp_5",
+     "podid_5"
+    ]
+   },
+   "links": [
+    "office",
+    "plant"
+   ]
+  },
+  "office": {
+   "position": [
+    -6.0,
+    1.6,
+    0.2
+   ],
+   "image": "/rooms/coldstore/office.jpg",
+   "label": "Duty office",
+   "see": {
+    "hotspots": [
+     "pod_2",
+     "pod_5",
+     "release",
+     "log"
+    ],
+    "anchors": [
+     "temp_2",
+     "podid_2",
+     "temp_5",
+     "podid_5"
+    ]
+   },
+   "links": [
+    "hall"
+   ]
+  },
+  "plant": {
+   "position": [
+    6.0,
+    1.6,
+    0.2
+   ],
+   "image": "/rooms/coldstore/plant.jpg",
+   "label": "Compressor plant",
+   "see": {
+    "hotspots": [
+     "pod_2",
+     "pod_4",
+     "release"
+    ],
+    "anchors": [
+     "temp_2",
+     "podid_2",
+     "temp_4",
+     "podid_4"
+    ]
+   },
+   "links": [
+    "hall"
+   ]
+  }
+ },
+ "hotspots": {
+  "pod_1": {
+   "position": [
+    -2.6,
+    0.9,
+    -1.73
+   ]
+  },
+  "pod_2": {
+   "position": [
+    0.0,
+    0.9,
+    -1.73
+   ]
+  },
+  "pod_3": {
+   "position": [
+    2.6,
+    0.9,
+    -1.73
+   ]
+  },
+  "pod_4": {
+   "position": [
+    -1.3,
+    0.9,
+    1.73
+   ]
+  },
+  "pod_5": {
+   "position": [
+    1.3,
+    0.9,
+    1.73
+   ]
+  },
+  "release": {
+   "position": [
+    0.0,
+    1.15,
+    0.7
+   ]
+  },
+  "log": {
+   "position": [
+    -6.8,
+    0.82,
+    -1.35
+   ]
+  }
+ },
+ "anchors": {
+  "temp_1": {
+   "position": [
+    -2.6,
+    0.98,
+    -1.742
+   ],
+   "normal": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "up": [
+    0,
+    1,
+    0
+   ],
+   "size": [
+    0.4,
+    0.22
+   ]
+  },
+  "podid_1": {
+   "position": [
+    -2.6,
+    0.68,
+    -1.742
+   ],
+   "normal": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "up": [
+    0,
+    1,
+    0
+   ],
+   "size": [
+    0.24,
+    0.16
+   ]
+  },
+  "temp_2": {
+   "position": [
+    0.0,
+    0.98,
+    -1.742
+   ],
+   "normal": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "up": [
+    0,
+    1,
+    0
+   ],
+   "size": [
+    0.4,
+    0.22
+   ]
+  },
+  "podid_2": {
+   "position": [
+    0.0,
+    0.68,
+    -1.742
+   ],
+   "normal": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "up": [
+    0,
+    1,
+    0
+   ],
+   "size": [
+    0.24,
+    0.16
+   ]
+  },
+  "temp_3": {
+   "position": [
+    2.6,
+    0.98,
+    -1.742
+   ],
+   "normal": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "up": [
+    0,
+    1,
+    0
+   ],
+   "size": [
+    0.4,
+    0.22
+   ]
+  },
+  "podid_3": {
+   "position": [
+    2.6,
+    0.68,
+    -1.742
+   ],
+   "normal": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "up": [
+    0,
+    1,
+    0
+   ],
+   "size": [
+    0.24,
+    0.16
+   ]
+  },
+  "temp_4": {
+   "position": [
+    -1.3,
+    0.98,
+    1.742
+   ],
+   "normal": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "up": [
+    0,
+    1,
+    0
+   ],
+   "size": [
+    0.4,
+    0.22
+   ]
+  },
+  "podid_4": {
+   "position": [
+    -1.3,
+    0.68,
+    1.742
+   ],
+   "normal": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "up": [
+    0,
+    1,
+    0
+   ],
+   "size": [
+    0.24,
+    0.16
+   ]
+  },
+  "temp_5": {
+   "position": [
+    1.3,
+    0.98,
+    1.742
+   ],
+   "normal": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "up": [
+    0,
+    1,
+    0
+   ],
+   "size": [
+    0.4,
+    0.22
+   ]
+  },
+  "podid_5": {
+   "position": [
+    1.3,
+    0.68,
+    1.742
+   ],
+   "normal": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "up": [
+    0,
+    1,
+    0
+   ],
+   "size": [
+    0.24,
+    0.16
+   ]
+  }
+ }
+}
