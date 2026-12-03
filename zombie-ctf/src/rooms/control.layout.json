@@ -37,7 +37,8 @@
    "see": {
     "hotspots": [
      "mainscreen",
-     "console"
+     "console",
+     "radio"
     ],
     "anchors": [
      "mainscreen"
@@ -78,7 +79,9 @@
    "image": "/rooms/control/comms.jpg",
    "label": "Comms",
    "see": {
-    "hotspots": [],
+    "hotspots": [
+     "radio"
+    ],
     "anchors": []
    },
    "links": [
@@ -107,6 +110,13 @@
     1.0,
     1.75,
     -7.4
+   ]
+  },
+  "radio": {
+   "position": [
+    -8.35,
+    0.95,
+    -0.3
    ]
   }
  },

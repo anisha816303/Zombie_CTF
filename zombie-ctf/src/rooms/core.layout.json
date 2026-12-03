@@ -79,7 +79,8 @@
    "label": "Coolant tunnel",
    "see": {
     "hotspots": [
-     "override"
+     "override",
+     "valve"
     ],
     "anchors": []
    },
@@ -101,6 +102,13 @@
     -9.2,
     1.6,
     -0.0
+   ]
+  },
+  "valve": {
+   "position": [
+    3.28,
+    1.2,
+    -7.3
    ]
   }
  },

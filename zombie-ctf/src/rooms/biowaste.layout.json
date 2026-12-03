@@ -34,8 +34,7 @@
    },
    "links": [
     "furnace",
-    "booth",
-    "furnace"
+    "booth"
    ]
   },
   "furnace": {
@@ -62,11 +61,13 @@
      "tag_GREEN",
      "tag_BLUE",
      "tag_YELLOW",
-     "tag_WHITE"
+     "tag_WHITE",
+     "tag_BLACK"
     ]
    },
    "links": [
-    "hall"
+    "hall",
+    "booth"
    ]
   },
   "booth": {
