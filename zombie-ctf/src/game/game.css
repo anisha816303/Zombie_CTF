@@ -228,3 +228,5 @@ html, body { background: #000; margin: 0; overscroll-behavior: none; }
 .room-top .compass { position: relative; top: auto; left: auto; transform: none; flex: none; }
 .room-top .nav-strip { position: static; width: 100%; box-sizing: border-box; }
 .ticket-big { font-size: 46px; letter-spacing: 0.15em; color: #fff; margin: 10px 0; text-shadow: 0 0 24px rgba(143, 255, 217, 0.6); }
+.wake-note { margin-top: 14px; font-size: 14px; color: #f5c46a; line-height: 1.4; }
+.wake-note.bad { color: #ff6b6b; }

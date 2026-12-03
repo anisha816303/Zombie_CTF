@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { usePlayer, act, useNow, fmtLeft, stationClock } from "./net";
+import WakeNote from "./WakeNote";
 import RoomScene from "./RoomScene";
 import Keypad from "../components/Tutorial/Keypad";
 import SettingsSheet from "../components/Settings/SettingsSheet";
@@ -57,7 +58,7 @@ export default function Player() {
         </div>
       </Shell>
     );
-  if (!state) return <Shell><div className="card"><div className="pano-spinner" /><p className="muted">Connecting to Station 7-B…</p></div></Shell>;
+  if (!state) return <Shell><div className="card"><div className="pano-spinner" /><p className="muted">Connecting to Station 7-B…</p><WakeNote /></div></Shell>;
 
   let screen;
   const inRoom = state.phase === "round" && state.team && (state.team.stage === "room" || state.team.stage === "hold") && state.room;

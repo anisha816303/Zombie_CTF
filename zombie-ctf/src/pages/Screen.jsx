@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { getSocket, useNow, fmtLeft, stationClock } from "../game/net";
+import WakeNote from "../game/WakeNote";
 import { getLayout } from "../game/layouts";
 import "./screen.css";
 
@@ -16,7 +17,7 @@ export default function Screen() {
     if (s.connected) hello();
     return () => { s.off("screen", on); s.off("connect", hello); };
   }, []);
-  if (!v) return <div className="scr"><div className="scr-center">Connecting…</div></div>;
+  if (!v) return <div className="scr"><div className="scr-center">Connecting…<WakeNote /></div></div>;
   const bg = v.phase !== "ended" && v.roomId && getLayout(v.roomId) ? `/rooms/${v.roomId}/main.jpg` : null;
   const solved = v.teams?.filter((t) => t.stage === "solved").length || 0;
 

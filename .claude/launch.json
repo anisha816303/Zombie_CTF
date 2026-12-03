@@ -4,14 +4,39 @@
     {
       "name": "zombie-ctf-backend",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "local", "--prefix", "zombie-ctf/backend"],
+      "runtimeArgs": [
+        "run",
+        "local",
+        "--prefix",
+        "zombie-ctf/backend"
+      ],
       "port": 5000
     },
     {
       "name": "zombie-ctf-web",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev", "--prefix", "zombie-ctf"],
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "--prefix",
+        "zombie-ctf"
+      ],
       "port": 5173
+    },
+    {
+      "name": "zombie-ctf-dist",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "preview",
+        "--prefix",
+        "zombie-ctf",
+        "--",
+        "--port",
+        "4173",
+        "--strictPort"
+      ],
+      "port": 4173
     }
   ]
 }

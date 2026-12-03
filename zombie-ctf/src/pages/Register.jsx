@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import API_BASE_URL from "../config";
+import WakeNote from "../game/WakeNote";
 import "../components/Tutorial/TutorialRoom.css";
 import "../game/game.css";
 
@@ -75,6 +76,7 @@ export default function Register() {
           <label className="lbl">Phone (WhatsApp)</label>
           <input className="search" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="10-digit number" inputMode="tel" required />
           <button className="btn-primary" disabled={busy} type="submit">{busy ? "Registering…" : "Get my ticket code"}</button>
+          {busy && <WakeNote after={4000} />}
           {err && <p className="err">{err}</p>}
           <p className="muted small">We only use your number to contact you about this event.</p>
         </form>

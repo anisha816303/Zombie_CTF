@@ -1,5 +1,7 @@
 # Testing Zombie CTF on your PC and phones
 
+> Testing on the published website instead? See `ONLINE_TEST.md`.
+
 You can play a **complete game with 1–2 real phones plus bots**: no Render, no MongoDB, no internet.
 Everything runs on your PC; phones on the same Wi-Fi connect to it.
 

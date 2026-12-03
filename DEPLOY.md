@@ -59,7 +59,8 @@ In Atlas → **Network Access**, allow `0.0.0.0/0` (Render's free IPs change).
 It sleeps after ~15 minutes with no traffic, and the first request then takes ~30–60 s.
 
 - **Before doors open:** open `/api/health` yourself 10 minutes early.
-- **Better:** a free pinger such as cron-job.org or UptimeRobot hitting `/api/health` every 10 minutes
+- Open game pages (phones, host, projector) now ping the server every 4 minutes, so it stays awake during a game.
+- **Also good:** a free pinger such as cron-job.org or UptimeRobot hitting `/api/health` every 10 minutes
   on event day. Live games keep it awake anyway (phones stay connected).
 - If it restarts mid-game, nothing is lost. The whole game state is saved to MongoDB within a second
   of every change and reloads on start. Phones reconnect by themselves.
@@ -85,7 +86,7 @@ Cloudflare dashboard → **Workers & Pages → Create → Pages → Connect to G
 | `VITE_API_URL` | `https://<your-service>.onrender.com` (no trailing slash) |
 | `NODE_VERSION` | `22` |
 
-`public/_redirects` is already there, so every URL serves the app.
+Node 22 comes from `zombie-ctf/.node-version`. No redirects file is needed: every page is a `#` link on the same URL.
 
 You get `https://<project>.pages.dev`. A custom domain is optional and free if you own one.
 

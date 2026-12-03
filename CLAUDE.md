@@ -93,7 +93,7 @@ puzzles (colour matching etc.) may be replaced with better ones.
       puzzles, round/team engine, key fragments, zombies/hive/votes, finale, both endings,
       registration + ticket check-in, host console, projector screen, bots, simulator, Kokoro voice
       audio logs. Verified end to end in the browser and with `backend/test/simulate.js`.
-      See `GAME_GUIDE.md` (how it plays), `DEPLOY.md` (Render + Cloudflare + event night), `TESTING.md`.
+      See `GAME_GUIDE.md` (how it plays), `DEPLOY.md` (Render + Cloudflare + event night), `ONLINE_TEST.md` (push + test on phones online), `TESTING.md` (local).
 - [ ] Not yet: real-phone playtest with a group; HyperFrames cinematics for plot points; more
       viewpoints per room; a zombie-only vent room; richer sound design (sampled ambience; procedural ambience + stingers exist in `src/game/sfx.js`).
 
@@ -118,7 +118,7 @@ puzzles (colour matching etc.) may be replaced with better ones.
   - `src/components/Panorama/PanoramaViewer.jsx`: 360° viewer (gyro/swipe, hotspots, decals, avatars, look sync).
   - `src/components/Tutorial/`: training room, `AudioLog` (with transcript fallback), `Keypad`.
   - `src/rooms/<room>.layout.json`: nodes, hotspots, decal anchors, avatar spots (written by Blender).
-  - `public/rooms/<room>/main.jpg`: panoramas. `public/audio/`: damaged voice logs. `public/_redirects`: SPA routing.
+  - `public/rooms/<room>/main.jpg`: panoramas. `public/audio/`: damaged voice logs. `.node-version` pins Node 22 for Pages.
   - `legacy/`: the original 2D game, untouched, excluded from lint and the build.
 - `zombie-ctf/backend/`: Express + Socket.io (CommonJS).
   - `server.js`: REST (`/api/health`, `/api/register`, `/api/host`) + socket events (join, act, look, screen, host).

@@ -46,3 +46,5 @@
 .scr-title { line-height: 1.05; }
 .scr-timer, .scr-hold { line-height: 1; }
 .scr-round .scr-title { font-size: 4.6vw; }
+.scr .wake-note { font-size: 1.4vw; max-width: 50vw; margin: 2vh auto 0; color: #f5c46a; line-height: 1.4; }
+.scr .wake-note.bad { color: #ff6b6b; }

@@ -11,6 +11,11 @@ export function getSocket() {
   if (!socket) {
     socket = io(API_BASE_URL, { transports: ["websocket", "polling"], reconnectionDelayMax: 4000 });
     socket.on("hello", ({ serverNow }) => (clockOffset = serverNow - Date.now()));
+    // Render's free tier sleeps after ~15 min without HTTP requests, and websocket traffic may not
+    // count. Any open page sends a tiny HTTP request every 4 minutes so the server stays awake.
+    setInterval(() => {
+      if (!document.hidden) fetch(`${API_BASE_URL}/api/health`, { cache: "no-store" }).catch(() => {});
+    }, 4 * 60000);
   }
   return socket;
 }
