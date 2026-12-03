@@ -5,11 +5,46 @@ import Keypad from "../components/Tutorial/Keypad";
 import SettingsSheet from "../components/Settings/SettingsSheet";
 import "../components/Tutorial/TutorialRoom.css";
 import "./game.css";
+import { play, ambience, soundOn, setSound } from "./sfx";
+
+// Sound cues from state transitions (the phone hears what changed, never guesses).
+function useSoundtrack(state) {
+  const prev = React.useRef(null);
+  const live = !!state && (state.phase === "round" || state.phase === "intermission" || state.phase === "finale");
+  useEffect(() => { ambience(live); }, [live]);
+  useEffect(() => () => ambience(false), []);
+  useEffect(() => {
+    if (!state) return;
+    const p = prev.current;
+    const cur = {
+      phase: state.phase,
+      stage: state.team?.stage,
+      round: state.round,
+      outbreak: !!state.outbreakNews,
+      notice: state.notices?.[0]?.id,
+      noticeKind: state.notices?.[0]?.kind,
+      voteResult: !!state.vote?.result,
+      result: state.ended?.result,
+    };
+    prev.current = cur;
+    if (!p) return; // first state after (re)connect: stay quiet
+    if (cur.notice && cur.notice !== p.notice && (cur.noticeKind === "infected" || cur.noticeKind === "bitten")) return play("infected");
+    if (cur.phase === "ended" && p.phase !== "ended") return play(cur.result === "humans" ? "win" : "lose");
+    if (cur.phase === "finale" && p.phase !== "finale") return play("finale");
+    if (cur.outbreak && !p.outbreak) return play("outbreak");
+    if (cur.voteResult && !p.voteResult) return play("scan");
+    if (cur.phase === "round" && cur.round === p.round) {
+      if (cur.stage !== p.stage && (cur.stage === "room" || cur.stage === "hold")) return play("door");
+      if (cur.stage === "solved" && p.stage !== "solved") return play("solved");
+    }
+  });
+}
 
 export default function Player() {
   const P = usePlayer();
   const { state, status } = P;
   const [menu, setMenu] = useState(false);
+  useSoundtrack(state);
 
   if (status === "idle" || (status === "error" && !state)) return <Join onJoin={P.login} error={P.error} waiting={P.errorCode === "unpaid"} initial={P.ticket} />;
   if (status === "kicked")
@@ -338,6 +373,11 @@ function Notice({ n }) {
   );
 }
 
+function SoundToggle() {
+  const [on, setOn] = useState(soundOn());
+  return <button onClick={() => { setSound(!on); setOn(!on); }}>{on ? "🔊 Sound: on" : "🔇 Sound: off"}</button>;
+}
+
 function Menu({ state, onClose, onLogout }) {
   const [view, setView] = useState(null);
   const [settings, setSettings] = useState(false);
@@ -351,6 +391,7 @@ function Menu({ state, onClose, onLogout }) {
             <button onClick={() => setView("bio")}>🫀 Bio-monitor</button>
             <button onClick={() => setView("radio")}>📻 Station radio (story so far)</button>
             <button onClick={() => setSettings(true)}>⚙ Controls (swipe / gyro)</button>
+            <SoundToggle />
             <a href="#tutorial">▶ Training room</a>
             <button className="danger" onClick={() => { if (confirm("Leave the game on this phone? You can rejoin with your ticket code.")) onLogout(); }}>Sign out</button>
           </div>

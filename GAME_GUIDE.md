@@ -201,4 +201,5 @@ The Teams tab shows every team's door code, answer and fragment holders, so you 
 - **Fixed teams within a round**: no mid-puzzle shuffles, no idle kicks. If someone's quiet on the server, they're talking.
 - **No props, no QR codes**: just phones, a projector and people.
 - **Reading kept short**: the puzzles are visual (rooms, monitors, waves, compass) and audio (damaged recordings).
+- **Sound**: station ambience and stingers (door, solve, wrong code, outbreak klaxon, infection heartbeat, scan, finale, endings) are generated live in the browser, with no files. The hum ducks while a voice log plays. ☰ → Sound toggles it.
 - **Never awkward**: zombies are social deduction, not confrontation; quarantined players keep playing with their team.

@@ -80,6 +80,7 @@ use the network, allow **Private networks**.
 - [ ] Server Core: the compass follows your heading. Override code → hold the breaker for 3 s.
 - [ ] Outbreak screen on phone and projector. As a zombie (host → Players → Infect yourself): ☰ → Bio-monitor → task → bite.
 - [ ] Vote between rounds → scan result. A quarantined player sees *QUARANTINED* in the top bar.
+- [ ] Sound (phone volume up): door hiss + clunk on entry, a chime on solve, a buzz on a wrong code, a klaxon at the outbreak. ☰ → Sound turns it off.
 - [ ] Finale: hold the big button. The projector counts `holding / needed`. Ending + the infected list.
 - [ ] Kill the game server (Ctrl+C) mid-round and start it again: the game resumes where it was.
 - [ ] Sign out and back in with the same ticket on another phone: same player, same team.

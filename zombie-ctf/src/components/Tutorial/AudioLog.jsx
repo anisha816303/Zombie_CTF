@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { duck } from "../../game/sfx";
 
 // Plays a (deliberately damaged) audio log with a live waveform.
 // `fallback`: text shown if the file can't load (venue Wi-Fi), so a puzzle never dead-ends.
@@ -28,6 +29,7 @@ export default function AudioLog({ src, fallback }) {
       ctxRef.current?.close();
     };
   }, []);
+  useEffect(() => { duck(playing); return () => duck(false); }, [playing]);
 
   useEffect(() => {
     if (!playing) return;

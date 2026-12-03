@@ -2,6 +2,7 @@
 import { io } from "socket.io-client";
 import { useEffect, useRef, useState, useCallback } from "react";
 import API_BASE_URL from "../config";
+import { play } from "./sfx";
 
 let socket = null;
 let clockOffset = 0; // serverNow - Date.now()
@@ -26,7 +27,11 @@ export function emitAck(ev, msg) {
     s.emit(ev, msg, (r) => { clearTimeout(timer); res(r || {}); });
   });
 }
-export const act = (msg) => emitAck("act", msg);
+export const act = async (msg) => {
+  const r = await emitAck("act", msg);
+  if ((msg.type === "answer" || msg.type === "door" || msg.type === "task") && !r?.ok) play("deny");
+  return r;
+};
 
 // Operator dial changes: update the shared live ref and stream to the server (throttled).
 let waveTimer = null, waveLast = 0;
@@ -67,7 +72,7 @@ export function usePlayer() {
     const onState = (st) => { setState(st); if (st.room?.wave && !live.current.wave) live.current.wave = st.room.wave; };
     const onLive = (l) => Object.assign(live.current, l);
     const onPeer = (l) => (peerLooks.current[l.id] = l);
-    const onPing = (p) => { setPing({ ...p, at: Date.now() }); navigator.vibrate?.([200, 100, 200, 100, 400]); };
+    const onPing = (p) => { setPing({ ...p, at: Date.now() }); navigator.vibrate?.([200, 100, 200, 100, 400]); play("ping"); };
     const onKicked = (k) => { setStatus("kicked"); setError(k.message); };
     const onConnect = () => { setConnected(true); join(); };
     const onDisconnect = () => setConnected(false);

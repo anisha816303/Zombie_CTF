@@ -95,7 +95,7 @@ puzzles (colour matching etc.) may be replaced with better ones.
       audio logs. Verified end to end in the browser and with `backend/test/simulate.js`.
       See `GAME_GUIDE.md` (how it plays), `DEPLOY.md` (Render + Cloudflare + event night), `TESTING.md`.
 - [ ] Not yet: real-phone playtest with a group; HyperFrames cinematics for plot points; more
-      viewpoints per room; a zombie-only vent room; sound design (ambience, stingers).
+      viewpoints per room; a zombie-only vent room; richer sound design (sampled ambience; procedural ambience + stingers exist in `src/game/sfx.js`).
 
 ## Known problems
 - **Still open:** `zombie-ctf/backend/.env` with the **real MongoDB password is committed to git**.
