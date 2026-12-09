@@ -47,13 +47,30 @@ Render dashboard → **New → Web Service** → connect the GitHub repo.
 | Key | Value |
 |---|---|
 | `MONGO_URI` | your Atlas connection string (with the new password) |
-| `HOST_KEY` | a password for the host console. **Not** the default `chrysalis`. |
 | `NODE_VERSION` | `22` |
 
 Deploy. Open `https://<your-service>.onrender.com/api/health`. You should see
 `{"ok":true,"phase":"lobby",...,"store":"mongo"}`. If it says `"store":"file"`, `MONGO_URI` is missing.
 
 In Atlas → **Network Access**, allow `0.0.0.0/0` (Render's free IPs change).
+
+### Host password (do this once, then whenever you want to change it)
+The host console password is stored in the database **only as a salted scrypt hash**. It is not in the
+code, not on Render, and not in the website, so nobody can find it in the browser's developer tools.
+Until you set it, nobody can open `/#host` on the real server (there is no default password).
+
+On your own computer (the script is gitignored, so it only exists on the machine where it was made:
+`zombie-ctf/backend/scripts/set-host-password.js`):
+
+```powershell
+cd zombie-ctf/backend
+node scripts/set-host-password.js
+```
+
+It reads `MONGO_URI` from `backend/.env`, asks for the password twice (typing shows `*`), and saves the
+hash to Atlas. It takes effect at once: no redeploy needed, and anyone logged in is logged out.
+Use at least 10 characters (three random words is good). Logins last 12 hours; 8 wrong tries from one
+network locks it for 15 minutes. You no longer need a `HOST_KEY` env var on Render (delete it).
 
 ### Render's free server sleeps
 It sleeps after ~15 minutes with no traffic, and the first request then takes ~30–60 s.
@@ -108,7 +125,8 @@ Gyro needs HTTPS. Pages gives you that automatically.
 **The day before**
 - [ ] Cloudflare and Render both deployed from the latest `main`.
 - [ ] `/api/health` shows `"store":"mongo"`.
-- [ ] Open `/#host`, log in with your `HOST_KEY`, and check the Check-in tab shows registrations.
+- [ ] Open `/#host`, log in with the host password, open **Events**: tonight's event exists and shows the registrations.
+- [ ] **Events → ▶ Run tonight** on tonight's event. Check-in now shows only tonight's people, and only their tickets can join.
 - [ ] Dry run: in the Game tab press **+8 bots**, start, play a round on your phone, then **Reset game + clear players**.
 - [ ] Settings: team size 4, outbreak after round 3, round 20 min, vote 60 s, finale 120 s.
 
@@ -126,9 +144,19 @@ Gyro needs HTTPS. Pages gives you that automatically.
 **Game**
 - [ ] **▶ START BRIEFING** when most are in. Late arrivals can still join: mid-round they're added to the smallest team (with a role), otherwise they're in from the next round.
 - [ ] Use **NEXT** to move phases. Teams tab: **Give hint** or **Force ▶** for stuck teams.
-- [ ] After the game, close registrations (Check-in tab) and **Reset** before the next session.
+- [ ] After the game: Events → **Close sign-ups** on tonight's event (past dates leave the sign-up page by themselves) and **List / CSV** to download the phone numbers.
 
 ---
+
+## Events (dates people sign up for)
+- **Events tab → New event**: pick the date, a name ("Pilot night"), and whether a phone number is required.
+  It appears on `/#register` straight away; people pick the night they're coming.
+- An event leaves the sign-up page when you **Close sign-ups** or when its date has passed.
+- **▶ Run tonight** points the game at one event: a completely fresh game, Check-in shows only that event's
+  people, and tickets for other dates are refused at the door ("this ticket is for Sat 3 Jan").
+- **Test mode** (no event selected): any paid ticket can join. Handy for test games; walk-ins then belong to no event.
+- Old registrations are never mixed in: each event keeps its own list (Events → **List / CSV**).
+- An event with registrations can't be deleted (close it instead), so no sign-up list is ever lost.
 
 ## Running a second session the same night
 **Reset game + clear players** (registrations stay). Mark the new batch paid as they arrive.

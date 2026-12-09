@@ -3,11 +3,16 @@ import { getSocket, emitAck, useNow, fmtLeft } from "../game/net";
 import "../components/Tutorial/TutorialRoom.css";
 import "../game/game.css";
 import "./host.css";
+import API_BASE_URL from "../config";
+import WakeNote from "../game/WakeNote";
 
-const KEY = "zctf.hostKey";
+const TOKEN = "zctf.hostToken";
+// the old version kept the plain host key in the browser: wipe it
+try { localStorage.removeItem("zctf.hostKey"); } catch { /* ignore */ }
 
 export default function Host() {
-  const [key, setKey] = useState(() => localStorage.getItem(KEY) || "");
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
   const [authed, setAuthed] = useState(false);
   const [err, setErr] = useState(null);
   const [v, setV] = useState(null);
@@ -19,8 +24,8 @@ export default function Host() {
     const s = getSocket();
     const onHost = (d) => setV(d);
     const hello = () => {
-      const k = localStorage.getItem(KEY);
-      if (k) s.emit("host", { key: k }, (r) => { if (r?.ok) setAuthed(true); else setErr(r?.error); });
+      const t = localStorage.getItem(TOKEN);
+      if (t) s.emit("host", { token: t }, (r) => { if (r?.ok) setAuthed(true); else { localStorage.removeItem(TOKEN); setAuthed(false); } });
     };
     s.on("host", onHost);
     s.on("connect", hello);
@@ -30,15 +35,28 @@ export default function Host() {
 
   const login = async (e) => {
     e.preventDefault();
-    const r = await emitAck("host", { key });
-    if (r.ok) { localStorage.setItem(KEY, key); setAuthed(true); setErr(null); } else setErr(r.error);
+    setBusy(true); setErr(null);
+    try {
+      const r = await fetch(`${API_BASE_URL}/api/host/login`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ password }) });
+      const d = await r.json();
+      if (!d.token) throw new Error(d.error || "Login failed");
+      const a = await emitAck("host", { token: d.token });
+      if (!a.ok) throw new Error(a.error || "Login failed");
+      localStorage.setItem(TOKEN, d.token);
+      setPassword(""); setAuthed(true);
+    } catch (e2) {
+      setErr(e2.message === "Failed to fetch" ? "Can't reach the server. It may be waking up: try again in 30 seconds." : e2.message);
+    }
+    setBusy(false);
   };
+  const logout = () => { localStorage.removeItem(TOKEN); setAuthed(false); setV(null); window.location.reload(); };
   const H = async (msg) => {
     let r = await emitAck("hostAct", msg);
-    if (r.error === "Not host" && localStorage.getItem(KEY)) {
+    if (r.error === "Not host" && localStorage.getItem(TOKEN)) {
       // socket reconnected without host rights (server restart, network blip): re-auth and retry once
-      const a = await emitAck("host", { key: localStorage.getItem(KEY) });
+      const a = await emitAck("host", { token: localStorage.getItem(TOKEN) });
       if (a.ok) r = await emitAck("hostAct", msg);
+      else { localStorage.removeItem(TOKEN); setAuthed(false); setErr("Your login expired. Log in again."); return a; }
     }
     if (r.error) setToast("⚠ " + r.error);
     else if (msg.type === "walkin" && r.ticket) setToast(`Walk-in ticket: ${r.ticket}`);
@@ -50,9 +68,10 @@ export default function Host() {
       <div className="g-shell"><div className="g-inner">
         <h1>Host console</h1>
         <form className="card" onSubmit={login}>
-          <label className="lbl">Host key</label>
-          <input className="search" type="password" value={key} onChange={(e) => setKey(e.target.value)} />
-          <button className="btn-primary">Unlock</button>
+          <label className="lbl">Host password</label>
+          <input className="search" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+          <button className="btn-primary" disabled={busy || !password}>{busy ? "Checking…" : "Unlock"}</button>
+          {busy && <WakeNote after={4000} />}
           {err && <p className="err">{err}</p>}
         </form>
       </div></div>
@@ -67,13 +86,15 @@ export default function Host() {
         <span>{v.players.filter((p) => p.online).length}/{v.players.length} online</span>
         {v.outbreak && <span className="red">☣ {v.anomalies}</span>}
         <span className="muted">{v.store}</span>
+        <button className="link" onClick={logout}>log out</button>
       </header>
       <nav className="host-tabs">
-        {["checkin", "game", "teams", "players", "log"].map((t) => <button key={t} className={tab === t ? "on" : ""} onClick={() => setTab(t)}>{t}</button>)}
+        {["events", "checkin", "game", "teams", "players", "log"].map((t) => <button key={t} className={tab === t ? "on" : ""} onClick={() => setTab(t)}>{t}</button>)}
       </nav>
       {toast && <div className="host-toast" onClick={() => setToast(null)}>{toast}</div>}
       <main className="host-main">
-        {tab === "checkin" && <CheckIn v={v} H={H} />}
+        {tab === "events" && <Events v={v} H={H} />}
+        {tab === "checkin" && <CheckIn v={v} H={H} goEvents={() => setTab("events")} />}
         {tab === "game" && <Game v={v} H={H} />}
         {tab === "teams" && <Teams v={v} H={H} />}
         {tab === "players" && <Players v={v} H={H} />}
@@ -83,7 +104,7 @@ export default function Host() {
   );
 }
 
-function CheckIn({ v, H }) {
+function CheckIn({ v, H, goEvents }) {
   const [q, setQ] = useState("");
   const [shown, setShown] = useState(null);
   const [wName, setWName] = useState("");
@@ -91,13 +112,16 @@ function CheckIn({ v, H }) {
   const norm = q.toLowerCase().replace(/[^a-z0-9]/g, "");
   const list = v.registrations.filter((r) => !norm || r.name.toLowerCase().replace(/[^a-z0-9]/g, "").includes(norm) || (r.phone || "").includes(norm) || r.ticket.toLowerCase().includes(norm));
   const paid = v.registrations.filter((r) => r.paid).length;
+  const cur = v.events.find((e) => e.id === v.eventId);
   return (
     <div>
       <div className="row">
         <input className="search" placeholder="Search name / phone / ticket" value={q} onChange={(e) => setQ(e.target.value)} />
       </div>
-      <p className="muted small">{v.registrations.length} registered · {paid} paid · registrations {v.registrationOpen ? "OPEN" : "CLOSED"}{" "}
-        <button className="link" onClick={() => H({ type: "registrationOpen", value: !v.registrationOpen })}>{v.registrationOpen ? "close" : "open"}</button></p>
+      {cur
+        ? <div className="event-chip">Tonight: {cur.label}</div>
+        : <p className="err small">No event selected (test mode): any paid ticket can join. <button className="link" onClick={goEvents}>Pick tonight's event →</button></p>}
+      <p className="muted small">{v.registrations.length} registered · {paid} paid{list.length > 80 ? ` · showing 80 of ${list.length}, search to narrow` : ""}</p>
       {shown && (
         <div className="big-ticket" onClick={() => setShown(null)}>
           <div>{shown.name}</div>
@@ -124,6 +148,83 @@ function CheckIn({ v, H }) {
         <input className="search" placeholder="Phone (optional)" value={wPhone} onChange={(e) => setWPhone(e.target.value)} />
         <button className="btn-primary">Create paid ticket</button>
       </form>
+    </div>
+  );
+}
+
+// Events: the dates people sign up for. "Run tonight" points the game at one event (fresh game, only its tickets).
+function Events({ v, H }) {
+  const [date, setDate] = useState("");
+  const [title, setTitle] = useState("Game night");
+  const [phoneReq, setPhoneReq] = useState(true);
+  const [list, setList] = useState(null); // { ev, regs }
+  const busyGame = v.phase !== "lobby" && v.phase !== "ended";
+
+  const create = async (e) => {
+    e.preventDefault();
+    const r = await H({ type: "createEvent", date, title, phoneRequired: phoneReq });
+    if (r.ok) { setDate(""); setTitle("Game night"); }
+  };
+  const run = (ev) => {
+    const msg = ev
+      ? `Run "${ev.label}" now?\n\nThis starts a FRESH game: everyone currently in the game is removed, and only tickets for this event can join.`
+      : "Switch to test mode (no event)? This starts a fresh game and any paid ticket can join.";
+    if (window.confirm(busyGame ? `A game is in progress!\n\n${msg}` : msg)) H({ type: "setEvent", id: ev ? ev.id : null });
+  };
+  const show = async (ev) => { const r = await H({ type: "eventRegs", id: ev.id }); if (r.ok) setList({ ev, regs: r.registrations }); };
+  const csv = (ev, regs) => {
+    const esc = (x) => `"${String(x ?? "").replace(/"/g, '""')}"`;
+    const rows = [["Name", "Phone", "Ticket", "Paid", "Walk-in", "Registered"], ...regs.map((r) => [r.name, r.phone, r.ticket, r.paid ? "yes" : "no", r.walkIn ? "yes" : "", new Date(r.createdAt).toLocaleString("en-IN")])];
+    const blob = new Blob([rows.map((r) => r.map(esc).join(",")).join("\n")], { type: "text/csv" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `zombie-ctf-${ev.date}-${ev.title.replace(/[^a-z0-9]+/gi, "-")}.csv`;
+    a.click();
+  };
+
+  return (
+    <div>
+      <form className="card" onSubmit={create}>
+        <div className="kicker">New event</div>
+        <label className="lbl">Date</label>
+        <input className="search" type="date" value={date} min={v.today} onChange={(e) => setDate(e.target.value)} required />
+        <label className="lbl">Name (shown on the sign-up page)</label>
+        <input className="search" value={title} maxLength={60} onChange={(e) => setTitle(e.target.value)} />
+        <label className="set-row"><span>Phone number required</span><input type="checkbox" checked={phoneReq} onChange={(e) => setPhoneReq(e.target.checked)} /></label>
+        <button className="btn-primary" disabled={!date}>Add event</button>
+      </form>
+
+      {!v.events.length && <p className="muted small">No events yet. Add one above and it appears on the sign-up page straight away.</p>}
+      {v.events.map((ev) => {
+        const past = ev.date < v.today;
+        return (
+          <div key={ev.id} className={`ev-row ${ev.id === v.eventId ? "current" : ""}`}>
+            <div>
+              <b>{ev.label}</b>
+              {ev.id === v.eventId && <span className="ev-badge live">RUNNING TONIGHT</span>}
+              {ev.listed ? <span className="ev-badge live">on sign-up page</span> : <span className="ev-badge off">{past ? "past" : "sign-ups closed"}</span>}
+            </div>
+            <div className="muted small">{ev.registered} registered · {ev.paid} paid · phone {ev.phoneRequired ? "required" : "optional"}</div>
+            <div className="ev-actions">
+              {ev.id !== v.eventId && <button className="btn-primary" onClick={() => run(ev)}>▶ Run tonight</button>}
+              {!past && <button className="btn-ghost" onClick={() => H({ type: "updateEvent", id: ev.id, open: !ev.open })}>{ev.open ? "Close sign-ups" : "Open sign-ups"}</button>}
+              <button className="btn-ghost" onClick={() => H({ type: "updateEvent", id: ev.id, phoneRequired: !ev.phoneRequired })}>Phone: make {ev.phoneRequired ? "optional" : "required"}</button>
+              <button className="btn-ghost" onClick={() => show(ev)}>List / CSV</button>
+              {!ev.registered && <button className="btn-ghost" onClick={() => window.confirm(`Delete "${ev.label}"?`) && H({ type: "deleteEvent", id: ev.id })}>Delete</button>}
+            </div>
+          </div>
+        );
+      })}
+      {v.eventId && <p className="small"><button className="link" onClick={() => run(null)}>Switch to test mode (no event)</button></p>}
+
+      {list && (
+        <div className="card">
+          <div className="kicker">{list.ev.label} · {list.regs.length} people</div>
+          <button className="btn-ghost" onClick={() => csv(list.ev, list.regs)}>⬇ Download CSV</button>
+          <button className="link" onClick={() => setList(null)}>close</button>
+          {list.regs.map((r) => <div key={r.ticket} className="small">{r.paid ? "✓" : "·"} {r.name} · {r.phone || "—"} · <span className="mono">{r.ticket}</span></div>)}
+        </div>
+      )}
     </div>
   );
 }

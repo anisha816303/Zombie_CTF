@@ -1,7 +1,7 @@
 /*
   End-to-end simulation against a running server (use a local file-store server!):
     PORT=5055 HOST_KEY=test STORE_FILE=.data/sim.json node server.js --file-store
-    node test/simulate.js http://localhost:5055 test
+    node test/simulate.js http://localhost:5055 test     (last argument = host password)
   Registers 3 humans, pays 2, joins them, adds bots, then plays every round by reading the
   answers from the host view (the "cheat" view) and submitting them as players.
 */
@@ -11,18 +11,45 @@ const URL = process.argv[2] || "http://localhost:5055";
 const KEY = process.argv[3] || "test";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const post = (p, body, headers = {}) => fetch(URL + p, { method: "POST", headers: { "content-type": "application/json", ...headers }, body: JSON.stringify(body) }).then((r) => r.json());
-const host = (body) => post("/api/host", body, { "x-host-key": KEY });
-const PH = "9" + String(Date.now()).slice(-8);
+let TOKEN = null;
+const host = (body) => post("/api/host", body, { "x-host-token": TOKEN });
+const PH = "9" + String(Date.now()).slice(-7);
 const assert = (c, m) => { if (!c) { console.error("FAIL:", m); process.exit(1); } else console.log("  ok:", m); };
 
 (async () => {
+  // host login: wrong password refused, no token refused, right password gives a token
+  const bad = await post("/api/host/login", { password: "definitely-wrong" });
+  assert(bad.error, "wrong host password rejected");
+  const anon = await post("/api/host", { type: "reset" });
+  assert(anon.error, "host action without a token rejected");
+  const login = await post("/api/host/login", { password: KEY });
+  assert(login.token, "host login gives a token");
+  TOKEN = login.token;
+  const forged = await post("/api/host", { type: "reset" }, { "x-host-token": TOKEN.split(".")[0] + ".00" + TOKEN.split(".")[1].slice(2) });
+  assert(forged.error, "forged token rejected");
+
+  // events: one for today (phone required), one later (phone optional)
+  const today = new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
+  const ev = await host({ type: "createEvent", title: "Sim night", date: today, phoneRequired: true });
+  const ev2 = await host({ type: "createEvent", title: "Later night", date: "2099-01-03", phoneRequired: false });
+  assert(ev.id && ev2.id, "events created");
+  const pub = await fetch(URL + "/api/register/open").then((r) => r.json());
+  assert(pub.events.some((e) => e.id === ev.id) && pub.events.some((e) => e.id === ev2.id), "events listed on the sign-up page");
+  await host({ type: "setEvent", id: ev.id });
+  const noEvent = await post("/api/register", { name: "NoDate", phone: PH + "09" });
+  assert(noEvent.error, "registration without an event rejected");
+  const noPhone = await post("/api/register", { name: "NoPhone", eventId: ev.id });
+  assert(noPhone.error, "phone required for this event");
+  const optional = await post("/api/register", { name: "Optional", eventId: ev2.id });
+  assert(optional.ticket, "phone optional for the other event");
+  await host({ type: "paid", ticket: optional.ticket, paid: true });
   await host({ type: "reset", keepPlayers: false });
   await host({ type: "removeBots" });
-  const a = await post("/api/register", { name: "Asha", phone: PH + "01" });
-  const b = await post("/api/register", { name: "Bilal", phone: PH + "02" });
-  const c = await post("/api/register", { name: "Chen", phone: PH + "03" });
+  const a = await post("/api/register", { name: "Asha", phone: "+91 " + PH + "01", eventId: ev.id });
+  const b = await post("/api/register", { name: "Bilal", phone: PH + "02", eventId: ev.id });
+  const c = await post("/api/register", { name: "Chen", phone: PH + "03", eventId: ev.id });
   assert(a.ticket && b.ticket && c.ticket, "registered 3 tickets");
-  const dup = await post("/api/register", { name: "Dup", phone: PH + "01" });
+  const dup = await post("/api/register", { name: "Dup", phone: PH + "01", eventId: ev.id });
   assert(dup.error, "duplicate phone rejected");
   await host({ type: "paid", ticket: a.ticket, paid: true });
   await host({ type: "paid", ticket: b.ticket, paid: true });
@@ -38,6 +65,9 @@ const assert = (c, m) => { if (!c) { console.error("FAIL:", m); process.exit(1);
   const unpaid = await connect(c.ticket);
   assert(unpaid.r.error === "unpaid", "unpaid ticket refused");
   unpaid.s.close();
+  const other = await connect(optional.ticket);
+  assert(other.r.error === "otherEvent", "ticket for another event refused");
+  other.s.close();
   await host({ type: "paid", ticket: c.ticket, paid: true });
   players.A = await connect(a.ticket);
   players.B = await connect(b.ticket);
@@ -52,7 +82,7 @@ const assert = (c, m) => { if (!c) { console.error("FAIL:", m); process.exit(1);
   await sleep(400);
   assert(players.A.state.phase === "lobby", "lobby phase");
   const act = (P, msg) => new Promise((res) => P.s.emit("act", msg, res));
-  const hostView = () => new Promise((res) => { const s = io(URL, { transports: ["websocket"] }); s.on("connect", () => s.emit("host", { key: KEY }, () => s.once("host", (v) => { s.close(); res(v); }))); });
+  const hostView = () => new Promise((res) => { const s = io(URL, { transports: ["websocket"] }); s.on("connect", () => s.emit("host", { token: TOKEN }, () => s.once("host", (v) => { s.close(); res(v); }))); });
   const answerFor = (ht, round) => {
     if (!ht.hive && round === 5) { const [f, a2, p] = ht.answer.split("/").map(Number); return { f, a: a2, p }; }
     return ht.answer;

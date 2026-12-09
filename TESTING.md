@@ -34,7 +34,8 @@ cd D:\All_Folders\Debayan_Work\ZombieCTF\Zombie_CTF\zombie-ctf\backend
 npm run local
 ```
 
-The host password is `chrysalis` locally (set `HOST_KEY` to change it).
+The host password is `chrysalis` locally (set `HOST_KEY` to change it), until you set a real one with
+`node scripts/set-host-password.js --file-store`. With MongoDB there is no default: see DEPLOY.md → “Host password”.
 
 **Terminal 2: website.** Use `npm run phone` if you'll use phones (HTTPS, needed for gyro), or `npm run dev` for PC only:
 

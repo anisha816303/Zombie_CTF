@@ -1,2 +1,5 @@
 .data/
 node_modules/
+
+# host password setup script: kept local on purpose (run it on your own computer only)
+scripts/set-host-password.js

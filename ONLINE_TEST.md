@@ -44,7 +44,6 @@ Render → **New → Web Service** → your GitHub repo.
 | Start command | `npm start` |
 | Instance type | Free |
 | Env `MONGO_URI` | the new Atlas connection string. Add a database name before the `?`, e.g. `...mongodb.net/zombiectf?retryWrites=true&w=majority` |
-| Env `HOST_KEY` | your own host password (not `chrysalis`) |
 
 Atlas → **Network Access** → add `0.0.0.0/0` (Render's IP changes).
 
@@ -74,7 +73,7 @@ Later pushes redeploy by themselves.
 
 ## Step 4 · Smoke test (2 minutes, from any phone)
 1. `https://<site>.pages.dev/#tutorial`: the Training Room. Allow motion, look around by moving the phone, tap a ring, play the audio.
-2. `https://<site>.pages.dev/#host`: log in with your `HOST_KEY`. If it hangs, Render is waking up (up to a minute the first time).
+2. `https://<site>.pages.dev/#host`: log in with the host password (set it first: DEPLOY.md → “Host password”). If it hangs, Render is waking up (up to a minute the first time).
 3. `https://<site>.pages.dev/#screen` on a laptop or TV: the projector screen.
 
 Optional, **only before any real people register** (it resets the game and leaves ~12 fake
@@ -83,7 +82,7 @@ registrations you can delete in Check-in):
 cd zombie-ctf\backend
 ```
 ```powershell
-node test/simulate.js https://<your-service>.onrender.com <your HOST_KEY>
+node test/simulate.js https://<your-service>.onrender.com <your host password>
 ```
 It should end with `ALL GOOD`.
 

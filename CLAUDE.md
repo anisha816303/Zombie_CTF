@@ -68,6 +68,14 @@ puzzles (colour matching etc.) may be replaced with better ones.
 - **One game at a time** (no "rooms"/lobbies). **Entry by ticket:** a separate `/#register` page
   issues a 6-letter ticket; payment is offline; the host marks it paid in `/#host`; the phone
   auto-joins once paid. Walk-ins get instant paid tickets. A new device with the same ticket takes over.
+- **Host login:** the password is set with the gitignored `backend/scripts/set-host-password.js` and stored
+  in the DB as a salted scrypt hash (`Secret` collection, `_id: hostPassword`). `/api/host/login` returns a
+  12-hour HMAC token (signed with the hash, so a password change logs everyone out). No default with Mongo;
+  the file store falls back to `HOST_KEY`/`chrysalis` for local tests. Never put the password in the frontend.
+- **Events:** the host creates events (date, name, phone required or optional) in the Events tab; open,
+  not-past events show on `/#register`, where people pick their night. Each ticket has an `eventId`.
+  **Run tonight** (`setEvent`) starts a fresh game for that event; Check-in lists only its people and other
+  events' tickets can't join. No event selected = test mode. Events with registrations can't be deleted.
 - **Rooms are big, with 3–4 places** (nodes) to walk between: floor arrows or the place strip.
   **No in-room avatars** (they took space): a 👥 people sheet lists the team, roles and who is where.
   The dressing zombies in the renders are CC0 (Blender Studio Human Base Meshes, rigged and posed in

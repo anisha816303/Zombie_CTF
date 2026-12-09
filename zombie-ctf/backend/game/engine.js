@@ -64,6 +64,7 @@ function freshState(keep = {}) {
     history: [],
     log: [],
     registrationOpen: keep.registrationOpen ?? true,
+    eventId: keep.eventId ?? null, // the event this game is running for (only its tickets can join)
   };
 }
 
@@ -77,12 +78,13 @@ class Engine {
     this.variantCache = {};
     this.flushTimer = null;
     this.saveTimer = null;
-    this.hostKey = process.env.HOST_KEY || "chrysalis";
+    this.events = {}; // id → event (host-created dates people sign up for)
   }
 
   async init(io) {
     this.io = io;
     for (const r of await store.loadRegistrations()) this.regs[r.ticket] = r;
+    for (const e of await store.loadEvents()) this.events[e.id] = e;
     const saved = await store.loadState();
     if (saved && saved.players) {
       this.S = { ...freshState(), ...saved, config: { ...DEFAULT_CONFIG, ...(saved.config || {}) } };
@@ -90,7 +92,6 @@ class Engine {
       console.log(`[engine] restored game: phase ${this.S.phase}, round ${this.S.round}, ${Object.keys(this.S.players).length} players`);
     }
     setInterval(() => this.tick(), 1000);
-    if (!process.env.HOST_KEY) console.warn("[engine] HOST_KEY not set, using the default. Set HOST_KEY on Render before the event!");
   }
 
   // ── helpers ──────────────────────────────────────────────────────────
@@ -142,18 +143,88 @@ class Engine {
     return t;
   }
   normTicket(t) { return String(t || "").toUpperCase().replace(/[^A-Z0-9]/g, ""); }
-  async register({ name, phone }, { walkIn = false, paid = false } = {}) {
+  // ── events (dates people sign up for) ──────────────────────────────
+  // Dates are "YYYY-MM-DD" in India time. An event shows on the sign-up page while it is open and not in the past.
+  todayIST() { return new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10); }
+  publicEvents() {
+    const today = this.todayIST();
+    return Object.values(this.events)
+      .filter((e) => e.open && e.date >= today)
+      .sort((a, b) => a.date.localeCompare(b.date))
+      .map((e) => ({ id: e.id, title: e.title, date: e.date, phoneRequired: !!e.phoneRequired }));
+  }
+  async saveEvent(input, id) {
+    const e = id ? this.events[id] : { id: crypto.randomBytes(4).toString("hex"), open: true, phoneRequired: true, createdAt: new Date() };
+    if (!e) return { error: "No such event" };
+    if (input.title !== undefined) e.title = String(input.title || "").trim().slice(0, 60);
+    if (input.date !== undefined) e.date = String(input.date || "");
+    if (input.phoneRequired !== undefined) e.phoneRequired = !!input.phoneRequired;
+    if (input.open !== undefined) e.open = !!input.open;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(e.date || "")) return { error: "Pick a date." };
+    if (!e.title) e.title = "Game night";
+    this.events[e.id] = e;
+    await store.saveEvent(e);
+    this.changed();
+    return { ok: true, id: e.id };
+  }
+  async deleteEvent(id) {
+    if (!this.events[id]) return { error: "No such event" };
+    const n = Object.values(this.regs).filter((r) => r.eventId === id).length;
+    if (n) return { error: `${n} people registered for this event. Close it instead of deleting it.` };
+    delete this.events[id];
+    await store.deleteEvent(id);
+    if (this.S.eventId === id) this.S.eventId = null;
+    this.changed();
+    return { ok: true };
+  }
+  // Switch the game to another event: a completely fresh game with nobody in it.
+  setEvent(id) {
+    if (id && !this.events[id]) return { error: "No such event" };
+    this.S.eventId = id || null;
+    this.reset(false);
+    this.log(`Now running: ${id ? this.eventLabel(this.events[id]) : "no event (test mode)"}`, "phase");
+    return { ok: true };
+  }
+  eventLabel(e) {
+    if (!e) return "unknown event";
+    const d = new Date(e.date + "T12:00:00Z").toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+    return `${e.title} · ${d}`;
+  }
+  regsFor(eventId) {
+    return Object.values(this.regs).filter((r) => (r.eventId || null) === (eventId || null)).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+  }
+  // Indian mobile numbers: accepts +91 / 0 prefixes, spaces and dashes; stores the plain 10 digits.
+  normPhone(raw) {
+    let d = String(raw || "").replace(/\D/g, "");
+    if (d.length === 12 && d.startsWith("91")) d = d.slice(2);
+    if (d.length === 11 && d.startsWith("0")) d = d.slice(1);
+    return d;
+  }
+
+  async register({ name, phone, eventId }, { walkIn = false, paid = false } = {}) {
     name = String(name || "").trim().replace(/\s+/g, " ").slice(0, 40);
-    phone = String(phone || "").replace(/[^0-9+]/g, "").slice(0, 15);
+    phone = this.normPhone(phone);
     if (name.length < 2) return { error: "Please enter your name." };
-    if (!walkIn && phone.replace(/\D/g, "").length < 10) return { error: "Please enter a valid phone number." };
-    if (!walkIn && !this.S.registrationOpen) return { error: "Registrations are closed." };
-    if (phone && Object.values(this.regs).some((r) => r.phone === phone)) return { error: "This number is already registered. Ask at the check-in desk for your ticket." };
-    const r = { ticket: this.newTicket(), name, phone, paid, paidAt: paid ? new Date() : null, walkIn, createdAt: new Date() };
+    let ev;
+    if (walkIn) {
+      eventId = this.S.eventId;
+      ev = eventId ? this.events[eventId] : null;
+    } else {
+      ev = this.events[eventId];
+      if (!ev || !this.publicEvents().some((e) => e.id === eventId)) return { error: "Please pick an event date. (Registrations for that date may have closed.)" };
+    }
+    const needPhone = !walkIn && ev?.phoneRequired;
+    if (needPhone && !phone) return { error: "Please enter your phone number." };
+    if (phone && !/^[6-9]\d{9}$/.test(phone)) return { error: "That doesn't look like a 10-digit mobile number." };
+    if (phone) {
+      const dup = Object.values(this.regs).find((r) => r.phone === phone && (r.eventId || null) === (eventId || null));
+      if (dup) return { error: "This number is already registered for this event. Ask at the check-in desk for your ticket." };
+    }
+    const r = { ticket: this.newTicket(), name, phone, eventId: eventId || null, paid, paidAt: paid ? new Date() : null, walkIn, createdAt: new Date() };
     this.regs[r.ticket] = r;
     await store.saveRegistration(r);
     this.changed();
-    return { ticket: r.ticket, name: r.name };
+    return { ticket: r.ticket, name: r.name, event: ev ? { title: ev.title, date: ev.date } : null };
   }
   async setPaid(ticket, paid) {
     const r = this.regs[this.normTicket(ticket)];
@@ -178,6 +249,10 @@ class Engine {
     if (!r) return { error: "unknown", message: "We can't find that ticket code. Check it, or ask at the check-in desk." };
     if (!r.paid) return { error: "unpaid", message: "Your ticket isn't activated yet. Show it at the check-in desk." };
     let p = this.S.players[t];
+    if (!p && this.S.eventId && r.eventId !== this.S.eventId) {
+      const ev = this.events[r.eventId];
+      return { error: "otherEvent", message: ev ? `This ticket is for ${this.eventLabel(ev)}, not tonight's game. Ask at the check-in desk.` : "This ticket isn't for tonight's game. Ask at the check-in desk." };
+    }
     if (!p) {
       p = this.S.players[t] = { id: t, name: this.uniqueName(r.name), bot: false, joinedAt: now(), status: "human", notices: [] };
       this.log(`${p.name} joined`);
@@ -569,7 +644,7 @@ class Engine {
   }
 
   reset(keepPlayers = true) {
-    const keep = { config: this.S.config, registrationOpen: this.S.registrationOpen };
+    const keep = { config: this.S.config, registrationOpen: this.S.registrationOpen, eventId: this.S.eventId };
     if (keepPlayers) {
       keep.players = {};
       for (const [id, p] of Object.entries(this.S.players)) keep.players[id] = { id, name: p.name, bot: p.bot, joinedAt: p.joinedAt, status: "human", notices: [] };
@@ -929,7 +1004,13 @@ class Engine {
       config: S.config,
       registrationOpen: S.registrationOpen,
       store: store.mode(),
-      registrations: Object.values(this.regs).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)),
+      registrations: this.regsFor(S.eventId),
+      eventId: S.eventId,
+      events: Object.values(this.events).sort((a, b) => b.date.localeCompare(a.date)).map((e) => {
+        const rs = this.regsFor(e.id);
+        return { ...e, label: this.eventLabel(e), registered: rs.length, paid: rs.filter((r) => r.paid).length, listed: this.publicEvents().some((x) => x.id === e.id) };
+      }),
+      today: this.todayIST(),
       players: Object.values(S.players).map((p) => ({ id: p.id, name: p.name, bot: p.bot, status: p.status, zero: !!p.patientZero, online: this.connected(p.id), team: this.team(p.id)?.name })),
       teams: S.teams.map((t) => ({
         id: t.id, name: t.name, color: t.color, stage: t.stage, code: t.hive ? (t.scent ? this.teamById(t.scent.teamId)?.code : "—") : t.code, attempts: t.attempts,
@@ -979,6 +1060,11 @@ class Engine {
       case "registrationOpen": S.registrationOpen = !!msg.value; this.changed(); return { ok: true };
       case "paid": return this.setPaid(msg.ticket, msg.paid);
       case "walkin": return this.register({ name: msg.name, phone: msg.phone }, { walkIn: true, paid: true });
+      case "createEvent": return this.saveEvent(msg);
+      case "updateEvent": return this.saveEvent(msg, msg.id);
+      case "deleteEvent": return this.deleteEvent(msg.id);
+      case "setEvent": return this.setEvent(msg.id);
+      case "eventRegs": return { ok: true, registrations: this.regsFor(msg.id) };
       case "deleteReg": return this.deleteReg(msg.ticket);
       default: return { error: "Unknown host action" };
     }

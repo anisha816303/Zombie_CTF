@@ -2,7 +2,8 @@
   Zombie CTF backend: one live game, registrations, host controls.
   Env vars:
     MONGO_URI   MongoDB Atlas connection string (omit to use a local JSON file)
-    HOST_KEY    password for the host dashboard (default "chrysalis": CHANGE IT on Render)
+    (host password: stored hashed in the database, set with `node scripts/set-host-password.js`.
+     HOST_KEY is only used locally with the file store, before a password is set.)
     PORT        set by Render automatically
   Local offline test:  npm run local   (forces the JSON file store, never touches Atlas)
 */
@@ -13,6 +14,7 @@ const http = require("http");
 const { Server } = require("socket.io");
 const store = require("./game/store");
 const engine = require("./game/engine");
+const auth = require("./game/auth");
 
 const app = express();
 app.use(cors());
@@ -33,11 +35,22 @@ app.post("/api/register", async (req, res) => {
   if (r.error) return res.status(400).json(r);
   res.json(r);
 });
-app.get("/api/register/open", (req, res) => res.json({ open: engine.S.registrationOpen }));
+app.get("/api/register/open", (req, res) => { const events = engine.publicEvents(); res.json({ open: events.length > 0, events }); });
+
+// host login: password → 12-hour signed token (the password itself is never stored by the browser)
+// the right-most X-Forwarded-For entry is the one Render's proxy added (earlier entries can be faked)
+const ipOf = (req) => (req.headers["x-forwarded-for"] || "").split(",").map((x) => x.trim()).filter(Boolean).pop() || req.socket.remoteAddress;
+app.post("/api/host/login", async (req, res) => {
+  const ip = ipOf(req);
+  if (auth.limited(ip)) return res.status(429).json({ error: "Too many wrong attempts. Wait 15 minutes." });
+  const r = await auth.checkPassword(req.body?.password);
+  if (r.error) { if (r.error === "Wrong password") auth.noteFail(ip); return res.status(401).json({ error: r.error }); }
+  res.json({ ok: true, token: await auth.issueToken(r.rec) });
+});
 
 // host REST (same actions as the host socket; handy for scripts)
 app.post("/api/host", async (req, res) => {
-  if (req.headers["x-host-key"] !== engine.hostKey) return res.status(401).json({ error: "Wrong host key" });
+  if (!(await auth.verifyToken(req.headers["x-host-token"]))) return res.status(401).json({ error: "Not logged in" });
   res.json(await engine.hostAct(req.body || {}));
 });
 
@@ -72,8 +85,8 @@ io.on("connection", (socket) => {
 
   socket.on("screen", () => { socket.join("screen"); delete engine.lastSent.__screen; engine.changed(); });
 
-  socket.on("host", ({ key } = {}, ack) => {
-    if (key !== engine.hostKey) return ack?.({ error: "Wrong host key" });
+  socket.on("host", async ({ token } = {}, ack) => {
+    if (!(await auth.verifyToken(token))) return ack?.({ error: "Not logged in" });
     socket.data.host = true;
     socket.join("host");
     ack?.({ ok: true });

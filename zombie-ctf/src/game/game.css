@@ -253,3 +253,20 @@ html, body { background: #000; margin: 0; overscroll-behavior: none; }
 .bite-box { margin-top: 6px; }
 .bite-team { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0; }
 .bite-team .vote-item { flex: none; }
+
+/* registration: event date picker */
+.event-pick { display: grid; gap: 8px; margin-bottom: 14px; }
+.event-opt { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 10px;
+  border: 1px solid var(--g-line); background: rgba(143,255,217,.04); color: var(--g-fg); font: inherit; text-align: left; cursor: pointer; }
+.event-opt b { font-weight: 400; color: var(--g-acc); letter-spacing: .04em; }
+.event-opt span { color: var(--g-dim); font-size: 13px; }
+.event-opt.on { border-color: var(--g-acc); background: rgba(143,255,217,.12); box-shadow: 0 0 0 1px var(--g-acc) inset; }
+.event-chip { display: inline-block; margin-bottom: 10px; padding: 4px 10px; border: 1px solid var(--g-acc); border-radius: 99px; color: var(--g-acc); font-size: 13px; }
+/* host: events */
+.ev-row { border: 1px solid var(--g-line); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; }
+.ev-row.current { border-color: var(--g-acc); box-shadow: 0 0 0 1px var(--g-acc) inset; }
+.ev-row .ev-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.ev-row .ev-actions button { padding: 6px 10px; font-size: 12px; }
+.ev-badge { font-size: 11px; padding: 2px 7px; border-radius: 99px; border: 1px solid var(--g-line); color: var(--g-dim); margin-left: 6px; }
+.ev-badge.live { border-color: var(--g-acc); color: var(--g-acc); }
+.ev-badge.off { border-color: rgba(255,75,58,.5); color: var(--g-red); }
