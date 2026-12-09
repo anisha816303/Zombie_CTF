@@ -1,0 +1,112 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Project Chrysalis · Brochure</title>
+<link rel="stylesheet" href="style.css">
+<style>
+@page{size:1240px 1754px;margin:0}
+.page{width:1240px;height:1754px;page-break-after:always}
+/* ── cover ── */
+.cover .img{background-image:url(../zombie-ctf/public/rooms/lab/floor.jpg);background-size:330% auto;background-position:73% 46%}
+.cover .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,8,7,.92) 0%,rgba(5,8,7,.25) 28%,rgba(5,8,7,.15) 50%,rgba(5,8,7,.85) 72%,#050807 88%)}
+.topbar{position:absolute;top:56px;left:70px;right:70px;display:flex;justify-content:space-between;z-index:10}
+.cover h1{position:absolute;left:66px;top:150px;font-size:210px;z-index:10}
+.cover h1 small{display:block;font-size:44px;letter-spacing:.42em;color:var(--acc);text-shadow:none;margin-bottom:22px;font-family:"Share Tech Mono"}
+.stamp{position:absolute;right:70px;top:610px;z-index:12;transform:rotate(-9deg);border:5px solid var(--red);color:var(--red);padding:16px 26px;
+  font-family:"Oswald";font-weight:700;font-size:64px;letter-spacing:.06em;text-align:center;line-height:.95;text-shadow:0 0 20px rgba(255,75,58,.6);box-shadow:0 0 30px rgba(255,75,58,.35),inset 0 0 30px rgba(255,75,58,.2);background:rgba(20,2,2,.35)}
+.stamp small{display:block;font-size:20px;letter-spacing:.4em;font-family:"Share Tech Mono";margin-top:6px}
+.hud{position:absolute;left:70px;top:620px;z-index:10;border-left:3px solid var(--red);padding:6px 0 6px 18px}
+.hud .clock{font-size:96px;color:var(--red);text-shadow:0 0 24px var(--red);line-height:1}
+.lede{position:absolute;left:70px;right:70px;bottom:250px;z-index:10;font-size:46px;line-height:1.25}
+.lede em{font-style:normal;color:var(--acc)}
+.cover .foot{position:absolute;left:70px;right:70px;bottom:90px;z-index:10;display:flex;justify-content:space-between;align-items:flex-end}
+.ecg{position:absolute;left:0;right:0;bottom:178px;z-index:9;opacity:.9}
+/* ── inside ── */
+.inside{padding:60px 70px}
+.inside .bgimg{position:absolute;inset:0;background:url(../zombie-ctf/public/rooms/biowaste/furnace.jpg) 55% 40%/320% auto no-repeat;opacity:.16;filter:grayscale(.3)}
+.inside h2{font-size:100px;margin:14px 0 10px;position:relative;z-index:2}
+.inside .sub{font-size:28px;color:var(--dim);position:relative;z-index:2;max-width:940px;line-height:1.35}
+.grid{position:relative;z-index:2;display:grid;grid-template-columns:1fr 1fr;gap:26px;margin-top:34px}
+.step{position:relative;border:1px solid var(--line);background:var(--card);padding:24px 30px;min-height:0;overflow:hidden}
+.step::before{content:"";position:absolute;left:0;top:0;width:5px;bottom:0;background:var(--acc);box-shadow:0 0 18px var(--acc)}
+.step.z::before{background:var(--hive);box-shadow:0 0 18px var(--hive)}
+.step.r::before{background:var(--red);box-shadow:0 0 18px var(--red)}
+.step .n{position:absolute;right:20px;top:4px;font-family:"Oswald";font-size:120px;font-weight:700;color:rgba(143,255,217,.07);line-height:1}
+.step h3{font-family:"Oswald";font-weight:500;font-size:40px;text-transform:uppercase;letter-spacing:.02em;margin:14px 0 12px;color:#fff}
+.step p{font-size:24px;line-height:1.38;color:#bfe6d8}
+.step .ico{font-size:15px;letter-spacing:.3em;color:var(--acc)}
+.step.z .ico{color:var(--hive)}.step.r .ico{color:var(--red)}
+.mini{position:absolute;right:26px;bottom:24px;opacity:.85}
+.pull{position:relative;z-index:2;margin-top:28px;display:flex;gap:26px;align-items:stretch}
+.pull .q{flex:1.25;border:1px dashed rgba(255,75,58,.5);padding:28px 32px;font-size:30px;line-height:1.35;background:rgba(40,6,4,.35)}
+.pull .q b{color:var(--red);font-weight:400}
+.pull .bring{flex:1;border:1px solid var(--line);padding:28px 32px;font-size:24px;line-height:1.5;background:var(--card)}
+.inside .contact{position:relative;z-index:2;margin-top:28px;padding:28px 40px;display:flex;justify-content:space-between;align-items:center}
+.inside .contact .l{font-size:22px;color:var(--dim);letter-spacing:.24em;text-transform:uppercase}
+.inside .contact .big{font-size:40px;margin-top:10px}
+.inside .contact .date{font-family:"Oswald";font-weight:700;font-size:92px;line-height:.9;text-align:right;color:#fff;text-shadow:-3px 0 rgba(255,75,58,.8),3px 0 rgba(143,255,217,.7)}
+.inside .contact .date small{display:block;font-family:"Share Tech Mono";font-size:20px;letter-spacing:.4em;color:var(--acc);text-shadow:none;font-weight:400}
+</style></head><body>
+
+<!-- ═════════ PAGE 1 · COVER ═════════ -->
+<section class="page cover scan grain">
+  <div class="img"></div><div class="shade"></div>
+  <span class="bracket tl" style="left:36px;top:36px"></span><span class="bracket tr" style="right:36px;top:36px"></span>
+  <span class="bracket bl" style="left:36px;bottom:36px"></span><span class="bracket br" style="right:36px;bottom:36px"></span>
+  <div class="topbar"><span class="k">Station 7-B · Incident file 0147</span><span class="k red">● Recording recovered</span></div>
+
+  <h1 class="glitch"><small>A live zombie escape game</small>Project<br>Chrysalis</h1>
+
+  <div class="hud">
+    <div class="k">Director's override fired at</div>
+    <div class="clock">01:47</div>
+    <div class="k" style="margin-top:8px">Every exit sealed. <span class="redact">something woke</span></div>
+  </div>
+  <div class="stamp">13 DEC<small>Doors open</small></div>
+
+  <span class="ring" style="left:775px;top:905px;width:62px;height:62px"></span>
+  <span class="tag" style="left:850px;top:918px">INSPECT · SPECIMEN 04</span>
+  <span class="ring" style="left:300px;top:1030px;width:48px;height:48px"></span>
+  <span class="tag" style="left:362px;top:1038px">KEY FRAGMENT B</span>
+
+  <p class="lede">You walk in with <em>strangers</em>.<br>You get out with <em>friends</em>.<br><span style="color:var(--dim);font-size:34px">If you get out.</span></p>
+  <svg class="ecg" viewBox="0 0 1240 90" height="90" width="1240"><polyline fill="none" stroke="#ff4b3a" stroke-width="3" style="filter:drop-shadow(0 0 6px #ff4b3a)"
+    points="0,50 250,50 280,50 295,20 310,82 330,6 350,70 365,50 600,50 625,50 640,24 655,80 675,10 695,66 708,50 940,50 1240,50"/></svg>
+  <div class="foot">
+    <div><div class="k">Contact</div><div style="font-size:28px;margin-top:8px">Likhitha HR · <b class="acc" style="font-weight:400">+91 76760 41589</b></div></div>
+    <div class="k" style="text-align:right">Turn over<br><span class="acc" style="font-size:30px">→</span></div>
+  </div>
+</section>
+
+<!-- ═════════ PAGE 2 · HOW IT WORKS ═════════ -->
+<section class="page inside scan grain">
+  <div class="bgimg"></div>
+  <div class="hazard" style="position:absolute;left:0;right:0;top:0"></div>
+  <div class="k" style="position:relative;z-index:2;margin-top:10px">Survival briefing · read before entry</div>
+  <h2 class="glitch">How you<br><span class="acc" style="text-shadow:-4px 0 rgba(255,75,58,.85),0 0 40px rgba(143,255,217,.4)">get out</span></h2>
+  <p class="sub">A night of puzzles, panic and new people, played on your phone in a room full of strangers. No experience needed. Just curiosity.</p>
+
+  <div class="grid">
+    <div class="step"><span class="n">01</span><span class="ico">◉ YOUR PHONE</span><h3>Look around the station</h3>
+      <p>Move your phone and you look around a ruined lab in full 360°. Tap glowing rings to search for clues.</p>
+      <svg class="mini" width="70" height="70" viewBox="0 0 70 70"><circle cx="35" cy="35" r="30" fill="none" stroke="#8fffd9" stroke-width="2"/><circle cx="35" cy="35" r="10" fill="#8fffd9"/></svg></div>
+    <div class="step"><span class="n">02</span><span class="ico">⇄ NEW TEAM EVERY ROUND</span><h3>Strangers become your crew</h3>
+      <p>Teams reshuffle each round. By the end you've teamed up with half the room.</p></div>
+    <div class="step"><span class="n">03</span><span class="ico">◐ SPLIT CLUES</span><h3>Nobody sees everything</h3>
+      <p>Your role shows you a piece nobody else has. The only way to solve it is to talk.</p></div>
+    <div class="step"><span class="n">04</span><span class="ico">⚿ SHARED KEYS</span><h3>Doors need other teams</h3>
+      <p>Every key is split across teams. Find them, trade codes, open the next room together.</p></div>
+    <div class="step z"><span class="n">05</span><span class="ico">☣ THE OUTBREAK</span><h3>Some of you turn</h3>
+      <p>Mid-game, a few players become zombies and hunt in secret. You find out you're bitten when the round ends.</p></div>
+    <div class="step r"><span class="n">06</span><span class="ico">⏻ 01:47 REVERSAL</span><h3>One last hold</h3>
+      <p>Every phone becomes one button. Hold it together and the humans escape. Fail, and the Hive wins.</p></div>
+  </div>
+
+  <div class="pull">
+    <div class="q">“The person laughing next to you<br>might be <b>helping you</b>.<br>Or <b>hunting you</b>.”</div>
+    <div class="bring"><span class="k acc">What to bring</span><br>▸ A charged phone<br>▸ Come solo or with friends<br><span style="color:var(--dim)">(you'll be split up anyway)</span></div>
+  </div>
+
+  <div class="contact">
+    <div><div class="l">For ALL details contact</div><div class="big">Likhitha HR · <b>+91 76760 41589</b></div></div>
+    <div class="date"><small>Outbreak on</small>13 DEC</div>
+  </div>
+</section>
+</body></html>

@@ -1,0 +1,29 @@
+@import url("https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Oswald:wght@500;700&display=swap");
+:root{--bg:#050807;--acc:#8fffd9;--fg:#d9fff2;--dim:#7fa79a;--red:#ff4b3a;--hive:#8bc34a;--line:rgba(143,255,217,.18);--card:rgba(10,22,19,.82)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#000;font-family:"Share Tech Mono",monospace;color:var(--fg)}
+.page{position:relative;overflow:hidden;background:var(--bg)}
+.img{position:absolute;inset:0;background-repeat:no-repeat;filter:saturate(1.15) contrast(1.1)}
+.scan::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:50;
+  background:repeating-linear-gradient(0deg,rgba(0,0,0,.28) 0 2px,transparent 2px 4px),
+  radial-gradient(ellipse at center,transparent 45%,rgba(0,0,0,.75) 100%)}
+.grain::before{content:"";position:absolute;inset:0;z-index:49;pointer-events:none;opacity:.22;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.k{letter-spacing:.32em;text-transform:uppercase;color:var(--dim);font-size:15px}
+.acc{color:var(--acc)}.red{color:var(--red)}.hive{color:var(--hive)}
+.glitch{font-family:"Oswald",sans-serif;font-weight:700;text-transform:uppercase;line-height:.86;color:var(--fg);
+  text-shadow:-4px 0 rgba(255,75,58,.85),4px 0 rgba(143,255,217,.75),0 0 40px rgba(143,255,217,.25)}
+.bracket{position:absolute;width:44px;height:44px;border:2px solid var(--acc);z-index:5}
+.bracket.tl{border-right:0;border-bottom:0}.bracket.tr{border-left:0;border-bottom:0}
+.bracket.bl{border-right:0;border-top:0}.bracket.br{border-left:0;border-top:0}
+.hazard{height:18px;background:repeating-linear-gradient(-45deg,#e8c000 0 22px,#0b0b0b 22px 44px);opacity:.9}
+.redact{display:inline-block;background:var(--fg);color:transparent;border-radius:2px;line-height:1}
+.ring{position:absolute;border-radius:50%;border:2px solid var(--acc);box-shadow:0 0 24px var(--acc),inset 0 0 18px rgba(143,255,217,.5);z-index:6}
+.ring::after{content:"";position:absolute;inset:34%;border-radius:50%;background:var(--acc);box-shadow:0 0 18px var(--acc)}
+.tag{position:absolute;z-index:6;border:1px solid var(--acc);background:rgba(5,8,7,.8);color:var(--acc);padding:6px 12px;font-size:16px;letter-spacing:.2em}
+.digits{display:flex;gap:14px}
+.digits span{display:grid;place-items:center;font-family:"Share Tech Mono";color:var(--red);background:linear-gradient(#2a0805,#120302);
+  border:2px solid rgba(255,75,58,.55);border-radius:12px;box-shadow:0 0 30px rgba(255,75,58,.35),inset 0 0 22px rgba(255,75,58,.25);text-shadow:0 0 18px var(--red)}
+.digits i{align-self:center;color:var(--red);font-style:normal;opacity:.7}
+.contact{border:1px solid var(--acc);background:rgba(143,255,217,.07);box-shadow:0 0 40px rgba(143,255,217,.12)}
+.contact b{color:var(--acc);font-weight:400}
