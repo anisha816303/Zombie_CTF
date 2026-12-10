@@ -10,6 +10,7 @@ const Screen = lazy(() => import("./pages/Screen"));
 // Routes (hash or path both work):
 //   /             the game (players join with their ticket code)
 //   #tutorial     training room, no login, no server
+//   #howto        "How the night works" walkthrough (also reached from the training room)
 //   #register     public sign-up page (separate from the game)
 //   #host         host console: check-in, game control, live answers
 //   #screen       projector / TV view
@@ -36,7 +37,7 @@ export default function App() {
     return () => { window.removeEventListener("hashchange", on); window.removeEventListener("popstate", on); };
   }, []);
   let page;
-  if (route === "tutorial") page = <TutorialRoom onExit={() => { window.location.hash = ""; }} />;
+  if (route === "tutorial" || route === "howto") page = <TutorialRoom key={route} startManual={route === "howto"} onExit={() => { window.location.hash = ""; }} />;
   else if (route === "register") page = <Register />;
   else if (route === "host") page = <Host />;
   else if (route === "screen") page = <Screen />;

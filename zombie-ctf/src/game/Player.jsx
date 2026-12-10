@@ -134,9 +134,10 @@ function Lobby({ state }) {
       <div className="card">
         <div className="kicker">Checked in</div>
         <h2>Welcome, {state.me.name}.</h2>
-        <p>The night shift starts soon. While you wait, learn the controls in the training room.</p>
+        <p>The night shift starts soon. While you wait, do the training: how to move, then how the night works.</p>
         <a className="btn-primary link-btn" href="#tutorial">▶ Training room</a>
-        <p className="muted small">Leave this page open after training. The game starts on everyone's phone at once.</p>
+        <a className="btn-ghost link-btn" href="#howto">▶ How the night works (4 min)</a>
+        <p className="muted small">Come back to this page after training. The game starts on everyone's phone at once.</p>
       </div>
       <div className="card">
         <div className="kicker">{state.playerCount} on the station</div>

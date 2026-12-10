@@ -113,6 +113,7 @@ You get `https://<project>.pages.dev`. A custom domain is optional and free if y
 | `https://<site>/#register` | public: share on Instagram/WhatsApp | Sign up, get a ticket |
 | `https://<site>/` | players on the night | Type ticket, play |
 | `https://<site>/#tutorial` | anyone, anytime | Training Room (no server needed) |
+| `https://<site>/#howto` | anyone, anytime | "How the night works" rules walkthrough (no server needed; send it with the ticket) |
 | `https://<site>/#host` | you | Check-in, game control, answers |
 | `https://<site>/#screen` | projector / TV | Public big screen |
 
@@ -140,7 +141,7 @@ Gyro needs HTTPS. Pages gives you that automatically.
 **Doors**
 - [ ] Check-in tab: search the name/phone/ticket → **Mark paid** → the ticket shows big, show it to them.
 - [ ] Walk-ins: name → **Create paid ticket**.
-- [ ] Tell everyone: "Open the link, enter your ticket, then do the Training Room."
+- [ ] Tell everyone: "Open the link, enter your ticket, then do the Training Room: both parts." (Even better: send `/#howto` on WhatsApp the day before.)
 
 **Game**
 - [ ] **▶ START BRIEFING** when most are in. Late arrivals can still join: mid-round they're added to the smallest team (with a role), otherwise they're in from the next round.

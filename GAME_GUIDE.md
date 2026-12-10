@@ -44,8 +44,12 @@ Lobby → Briefing → Round 1 → Round 2 → Round 3 → OUTBREAK → Round 4 
 4. Walk-ins: the host types a name and gets an instantly activated ticket.
 5. If a phone dies, the player logs in on any other phone with the same ticket and carries on.
 
-While they wait in the lobby, players do the **Training Room** (gyro look-around, tapping rings,
-audio clues, keypads). It needs no server.
+While they wait in the lobby, players do the **Training Room** in two parts (no server needed):
+1. **Practise in a room** (2 min): gyro look-around, tapping rings, moving between places, audio clues, keypads.
+2. **How the night works** (4 min, also at `/#howto`): 16 screens, one idea each, a moving picture and one
+   short line. It covers new teams every round, pinging for key fragments, the yellow 🔑, roles, big rooms,
+   different answers per team, hints and countdowns, the Hive (turning, bites, sealed teams, guarding your
+   code), the vote, and a HOLD practice. Three screens are hands-on (ping, vote, hold). No story twists.
 
 ### Rounds
 Every round, every team plays **the same room with the same method, but a different answer**.
@@ -199,7 +203,7 @@ countdown, the break countdown between rounds, the votes and the ending, and rou
 
 | Moment | What you do | What you say (suggested) |
 |---|---|---|
-| Doors open | Check-in tab: search, **Mark paid**, show them their ticket | "Open the link, type your ticket, then try the Training Room while we wait." |
+| Doors open | Check-in tab: search, **Mark paid**, show them their ticket | "Open the link, type your ticket, then do both parts of the Training Room while we wait." |
 | Everyone's in | Game tab → **▶ START BRIEFING** | "Read along on your phones." Round 1 starts by itself after the countdown. |
 | Round 1 | **▶ START ROUND 1** | "Your door's key is in someone else's pocket. Go find them." |
 | During rounds | Watch the Teams tab. **Give hint** or **Force ▶** a team that's stuck | Walk around. Push people towards the method, not the answer. |

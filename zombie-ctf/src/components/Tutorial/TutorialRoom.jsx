@@ -4,6 +4,7 @@ import { getControlMode, setControlMode, requestMotionPermission, motionSupporte
 import SettingsSheet from "../Settings/SettingsSheet";
 import AudioLog from "./AudioLog";
 import Keypad from "./Keypad";
+import Manual from "./Manual";
 import layout from "../../rooms/tutorial.layout.json";
 import "./TutorialRoom.css";
 
@@ -34,9 +35,9 @@ const NODES = {
 };
 const P = layout.hotspots;
 
-export default function TutorialRoom({ onExit }) {
+export default function TutorialRoom({ onExit, startManual = false }) {
   const viewer = useRef(null);
-  const [phase, setPhase] = useState("intro"); // intro | play | done
+  const [phase, setPhase] = useState(startManual ? "manual" : "intro"); // intro | play | done | manual
   const [step, setStep] = useState("look");
   const [nodeId, setNodeId] = useState("entry");
   const [frags, setFrags] = useState({ A: null, B: null, C: null });
@@ -276,7 +277,7 @@ export default function TutorialRoom({ onExit }) {
         nodeId={nodeId}
         hotspots={phase === "play" ? hotspots : []}
         onFocus={setFocusId}
-        tint={phase === "intro" ? 0.35 : 0}
+        tint={phase === "intro" || phase === "manual" ? 0.35 : 0}
       />
 
       {phase === "play" && (
@@ -314,7 +315,9 @@ export default function TutorialRoom({ onExit }) {
               <div className="phone-body" />
             </div>
             <p>Hold your phone up like a window.<br />Turn your body to look around.</p>
-            <button className="btn-primary" onClick={start}>Enter</button>
+            <button className="btn-primary" onClick={start}>1 · Practise in a room <span className="intro-min">2 min</span></button>
+            <button className="btn-primary alt" onClick={() => setPhase("manual")}>2 · How the night works <span className="intro-min">4 min</span></button>
+            <p className="muted small intro-note">Do both before the game starts.</p>
             <button className="btn-ghost" onClick={onExit}>Back</button>
           </div>
         </div>
@@ -333,11 +336,13 @@ export default function TutorialRoom({ onExit }) {
               <li>Combine fragments into a key</li>
             </ul>
             <p className="real-game">
-              In the real game, your team only gets <b>one</b> fragment of each key.
-              Other teams hold the rest. Find them and talk to them.
+              Now learn how the night actually plays: teams, keys, zombies, votes.
             </p>
-            <button className="btn-primary" onClick={() => { setFrags({ A: null, B: null, C: null }); setStep("look"); setNodeId("entry"); setPhase("intro"); }}>
-              Replay
+            <button className="btn-primary" onClick={() => setPhase("manual")}>
+              Next: How the night works ▶
+            </button>
+            <button className="btn-ghost" onClick={() => { setFrags({ A: null, B: null, C: null }); setStep("look"); setNodeId("entry"); setPhase("intro"); }}>
+              Replay the room
             </button>
             <button className="btn-ghost" onClick={onExit}>Exit</button>
           </div>
@@ -345,6 +350,13 @@ export default function TutorialRoom({ onExit }) {
       )}
 
       {renderSheet()}
+
+      {phase === "manual" && (
+        <Manual
+          onExit={onExit}
+          onReplayRoom={() => { setFrags({ A: null, B: null, C: null }); setStep("look"); setNodeId("entry"); setPhase("intro"); }}
+        />
+      )}
 
       <SettingsSheet
         open={settingsOpen}
