@@ -133,8 +133,9 @@ Gyro needs HTTPS. Pages gives you that automatically.
 **At the venue (45 min before)**
 - [ ] Venue Wi-Fi works on a phone. Have a mobile hotspot as backup.
 - [ ] Wake Render: open `/api/health`.
-- [ ] Projector on `/#screen` (full screen: F11). Laptop or second phone on `/#host`.
-- [ ] Put the game link on the projector lobby or on a printed card.
+- [ ] Laptop or second phone on `/#host`. **No projector needed:** every phone shows the briefing, countdowns, votes and the ending.
+  (If a TV is available, `/#screen` is a nice extra, not a requirement.)
+- [ ] Put the game link on a printed card or send it in the WhatsApp group.
 
 **Doors**
 - [ ] Check-in tab: search the name/phone/ticket → **Mark paid** → the ticket shows big, show it to them.
@@ -143,7 +144,10 @@ Gyro needs HTTPS. Pages gives you that automatically.
 
 **Game**
 - [ ] **▶ START BRIEFING** when most are in. Late arrivals can still join: mid-round they're added to the smallest team (with a role), otherwise they're in from the next round.
-- [ ] Use **NEXT** to move phases. Teams tab: **Give hint** or **Force ▶** for stuck teams.
+- [ ] With **Phones run the show** on (Game tab, on by default): after the briefing every phone counts down and round 1 starts by itself;
+      between rounds there's a 45 s break countdown (after the vote result). **NEXT** still skips ahead, **+2 min** holds everyone longer.
+- [ ] Teams tab: **Give hint** or **Force ▶** for stuck teams.
+- [ ] Tell people: "If someone asks for your key digit, tap the yellow 🔑 in your room (or ☰). It stays until their door opens."
 - [ ] After the game: Events → **Close sign-ups** on tonight's event (past dates leave the sign-up page by themselves) and **List / CSV** to download the phone numbers.
 
 ---

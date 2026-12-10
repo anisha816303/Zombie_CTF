@@ -24,6 +24,8 @@ export default function RoomScene({ state, peerLooks, live, onMenu }) {
   const [showHints, setShowHints] = useState(false);
   const [bearing, setBearing] = useState(0);
   const [showPeople, setShowPeople] = useState(false);
+  const [showCarry, setShowCarry] = useState(false);
+  const owed = (state.carrying || []).filter((c) => !c.done);
   const lastLook = useRef({ t: 0, yaw: 99, pitch: 99 });
   const nodeIds = layout ? Object.keys(layout.nodes) : [];
   const [nodeId, setNodeId] = useState(layout ? (layout.start && layout.nodes[layout.start] ? layout.start : nodeIds[0]) : null);
@@ -163,6 +165,11 @@ export default function RoomScene({ state, peerLooks, live, onMenu }) {
               </div>
             )}
             <div className="chip-row">
+            {owed.length > 0 && (
+              <button className="role-chip carry-chip" onClick={() => setShowCarry(true)} aria-label="Key digits you carry for other teams">
+                🔑 {owed.map((c) => c.digit).join(" ")}
+              </button>
+            )}
             <button className="role-chip" onClick={() => setIntro(true)}>
               {myRoleObjs.map((r) => r.icon).join("")} {myRoleObjs.map((r) => r.name).join(" + ") || "Support"}
             </button>
@@ -224,6 +231,25 @@ export default function RoomScene({ state, peerLooks, live, onMenu }) {
         </div>
       )}
 
+      {showCarry && (
+        <div className="sheet-backdrop" onClick={() => setShowCarry(false)}>
+          <div className="sheet" onClick={(e) => e.stopPropagation()}>
+            <div className="sheet-grab" />
+            <div className="sheet-kicker">Other teams need these from you</div>
+            {owed.map((c) => (
+              <div key={c.team + c.label} className="carry-row">
+                <span className="carry-digit" style={{ color: c.color }}>{c.digit}</span>
+                <div>
+                  <b>Fragment {c.label} for team <span style={{ color: c.color }}>{c.team}</span></b>
+                  <div className="muted small">Look for: {c.members.join(", ")}</div>
+                </div>
+              </div>
+            ))}
+            <p className="muted small">This stays here until they're through their door. If someone asks for your number, tap 🔑.</p>
+            <button className="btn-ghost" onClick={() => setShowCarry(false)}>Close</button>
+          </div>
+        </div>
+      )}
       {showPeople && (
         <div className="sheet-backdrop" onClick={() => setShowPeople(false)}>
           <div className="sheet" onClick={(e) => e.stopPropagation()}>

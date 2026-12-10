@@ -192,13 +192,15 @@ Then the projector reveals **everyone who was infected** (☣☣ marks patient z
 
 ## Running it: the host's script
 
-You need: a laptop or phone for the **host console** (`/#host`), a TV or projector showing
-**`/#screen`**, and good Wi-Fi.
+You need: a laptop or phone for the **host console** (`/#host`) and good Wi-Fi. A TV or projector
+showing **`/#screen`** is optional: every phone shows the briefing in sync, a shared "Round 1 starts in"
+countdown, the break countdown between rounds, the votes and the ending, and rounds start by themselves
+(Game tab → **Phones run the show**).
 
 | Moment | What you do | What you say (suggested) |
 |---|---|---|
 | Doors open | Check-in tab: search, **Mark paid**, show them their ticket | "Open the link, type your ticket, then try the Training Room while we wait." |
-| Everyone's in | Game tab → **▶ START BRIEFING** | Let the projector play the briefing. |
+| Everyone's in | Game tab → **▶ START BRIEFING** | "Read along on your phones." Round 1 starts by itself after the countdown. |
 | Round 1 | **▶ START ROUND 1** | "Your door's key is in someone else's pocket. Go find them." |
 | During rounds | Watch the Teams tab. **Give hint** or **Force ▶** a team that's stuck | Walk around. Push people towards the method, not the answer. |
 | After round 3 | Outbreak screen appears by itself | "The scanners found something. Some of you are not who you were an hour ago." |

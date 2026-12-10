@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { usePlayer, act, useNow, fmtLeft, stationClock } from "./net";
 import WakeNote from "./WakeNote";
 import RoomScene from "./RoomScene";
@@ -147,17 +147,27 @@ function Lobby({ state }) {
 }
 
 function Briefing({ state }) {
-  const [n, setN] = useState(1);
-  useEffect(() => {
-    if (n >= state.briefing.length) return;
-    const t = setTimeout(() => setN(n + 1), 4200);
-    return () => clearTimeout(t);
-  }, [n, state.briefing.length]);
+  // every phone reveals the lines on the server clock, so the whole room reads the same line at the same moment
+  const now = useNow(250);
+  const [skip, setSkip] = useState(false);
+  const lines = state.briefing;
+  const n = skip ? lines.length : Math.min(lines.length, 1 + Math.floor((now - state.phaseStartedAt) / 5000));
+  const left = state.phaseEndsAt ? Math.max(0, Math.ceil((state.phaseEndsAt - now) / 1000)) : null;
+  const endRef = useRef(null);
+  // keep the newest line (and then the countdown) on screen without scrolling
+  useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [n]);
   return (
     <Shell className="briefing">
       <div className="kicker red">Incoming transmission</div>
-      {state.briefing.slice(0, n).map((l, i) => <p key={i} className="brief-line">{l}</p>)}
-      {n < state.briefing.length ? <button className="btn-ghost" onClick={() => setN(state.briefing.length)}>Skip</button> : <p className="muted">Look up at the big screen. Round 1 starts any moment.</p>}
+      {lines.slice(0, n).map((l, i) => <p key={i} className="brief-line">{l}</p>)}
+      {n < lines.length ? <button className="btn-ghost" onClick={() => setSkip(true)}>Skip</button> : left != null ? (
+        <div className="countdown">
+          <div className="kicker">Round 1 starts in</div>
+          <div className="count-big">{left}</div>
+          <p className="small muted">Phone unlocked, sound up. Your team appears here when the timer hits zero.</p>
+        </div>
+      ) : <p className="muted pulse">Round 1 starts when the host says go.</p>}
+      <div ref={endRef} />
     </Shell>
   );
 }
@@ -253,7 +263,7 @@ function Solved({ state }) {
       <div className="card">
         <div className="kicker">{left.length ? `${left.length} team${left.length > 1 ? "s" : ""} still working` : "Every team is through!"}</div>
         <TeamsBoard teams={state.teams} />
-        {left.length === 0 && <p className="small muted pulse">Station debrief in a few seconds. Look up at the big screen.</p>}
+        {left.length === 0 && <p className="small muted pulse">Every team is through. The debrief opens on your phone in a few seconds.</p>}
         {left.length > 0 && <p className="small">Go help them. Teach the <b>method</b>: their answer is different from yours, so shouting yours won't work. Their door keys might be in your pocket too.</p>}
       </div>
       {state.carrying?.some((c) => !c.done) && (
@@ -308,7 +318,11 @@ function Intermission({ state }) {
       <div className="card">
         <div className="kicker">Next</div>
         <p>{state.nextRoom}</p>
-        <p className="muted small">New teams next round. Wait for the host.</p>
+        {state.phaseEndsAt
+          ? <><div className="count-big small-count">{fmtLeft(state.phaseEndsAt - now)}</div><p className="muted small">until the next round starts on every phone. New teams, new strangers.</p></>
+          : v && !v.result
+            ? <p className="muted small">The next round starts after the vote. New teams next round.</p>
+            : <p className="muted small">New teams next round. It starts when the host says go.</p>}
       </div>
     </Shell>
   );
@@ -366,6 +380,7 @@ function PingToast({ ping, onClose }) {
     <div className="ping-toast" style={{ borderColor: ping.color }} onClick={onClose}>
       <div className="kicker" style={{ color: ping.color }}>Team {ping.team} is looking for you</div>
       <p><b>{ping.from}</b> needs fragment <b>{ping.label}</b>. Raise your hand! 🙋</p>
+      {ping.digit != null && <p>Your digit for them: <span className="carry-digit" style={{ color: ping.color }}>{ping.digit}</span></p>}
     </div>
   );
 }
@@ -399,6 +414,9 @@ function Menu({ state, onClose, onLogout }) {
         {!view && (
           <div className="menu-list">
             <div className="sheet-kicker">{state.me.name}</div>
+            {state.carrying?.some((c) => !c.done) && (
+              <div className="menu-carry">🔑 You carry: {state.carrying.filter((c) => !c.done).map((c) => <span key={c.team + c.label}><b style={{ color: c.color }}>{c.digit}</b> for {c.team} </span>)}</div>
+            )}
             <button onClick={() => setView("bio")}>🫀 Bio-monitor</button>
             <button onClick={() => setView("radio")}>📻 Station radio (story so far)</button>
             <button onClick={() => setSettings(true)}>⚙ Controls (swipe / gyro)</button>

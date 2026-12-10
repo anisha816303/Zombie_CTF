@@ -76,6 +76,12 @@ puzzles (colour matching etc.) may be replaced with better ones.
   not-past events show on `/#register`, where people pick their night. Each ticket has an `eventId`.
   **Run tonight** (`setEvent`) starts a fresh game for that event; Check-in lists only its people and other
   events' tickets can't join. No event selected = test mode. Events with registrations can't be deleted.
+- **No projector needed** (none at the pilot): phones reveal the briefing on the server clock, then a shared
+  "Round 1 starts in" countdown; between rounds a break countdown (`breakSeconds`, after the vote result).
+  `autoStart` (host: "Phones run the show") makes the game advance by itself; host NEXT / +2 min still work.
+  `/#screen` is an optional extra.
+- **Key digits you carry stay visible all round:** a yellow 🔑 chip in the room HUD (tap for who needs it),
+  in the ☰ menu and on the solved screen, until that team is through its door. Pings include the digit.
 - **Rooms are big, with 3–4 places** (nodes) to walk between: floor arrows or the place strip.
   **No in-room avatars** (they took space): a 👥 people sheet lists the team, roles and who is where.
   The dressing zombies in the renders are CC0 (Blender Studio Human Base Meshes, rigged and posed in

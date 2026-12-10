@@ -270,6 +270,8 @@ function Game({ v, H }) {
         <Setting key={`finaleSeconds-${c.finaleSeconds}`} label="Finale seconds" k="finaleSeconds" v={c.finaleSeconds} H={H} />
         <Setting key={`hiveDoorSeconds-${c.hiveDoorSeconds}`} label="Hive hatch auto-opens after (s)" k="hiveDoorSeconds" v={c.hiveDoorSeconds} H={H} />
         <Setting key={`botSpeed-${c.botSpeed}`} label="Bot speed ×" k="botSpeed" v={c.botSpeed} H={H} />
+        <label className="set-row"><span>Phones run the show: auto-start round 1 after the briefing, and the next round after each break (no projector needed)</span><input type="checkbox" checked={c.autoStart} onChange={(e) => H({ type: "config", key: "autoStart", value: e.target.checked })} /></label>
+        <Setting key={`breakSeconds-${c.breakSeconds}`} label="Break between rounds (s)" k="breakSeconds" v={c.breakSeconds} H={H} />
         <label className="set-row"><span>Auto-end round 20s after all teams solve</span><input type="checkbox" checked={c.autoAdvance} onChange={(e) => H({ type: "config", key: "autoAdvance", value: e.target.checked })} /></label>
       </div>
       <div className="card danger-zone">

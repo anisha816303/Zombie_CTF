@@ -26,6 +26,8 @@ const { makeRng } = require("./rng");
 const TICKET_CHARS = "ACDEFGHJKMNPQRTUVWXY34679";
 const now = () => Date.now();
 
+const BRIEF_LINE_MS = 5000; // one briefing line every 5 s on every phone
+const BRIEF_COUNTDOWN_MS = 15000; // then "Round 1 starts in 15"
 const DEFAULT_CONFIG = {
   teamSize: 4,
   outbreakAfter: 3,
@@ -36,6 +38,9 @@ const DEFAULT_CONFIG = {
   autoAdvance: true,
   botSpeed: 1,
   hiveDoorSeconds: 240,
+  // no projector needed: phones show synced countdowns and the game moves on by itself (host NEXT still skips ahead)
+  autoStart: true,
+  breakSeconds: 45, // between rounds, after the vote result (or straight away when there's no vote)
   rounds: puzzles.order.slice(),
 };
 
@@ -365,6 +370,8 @@ class Engine {
     if (this.S.phase !== "lobby") return { error: "Game already started" };
     this.S.phase = "briefing";
     this.S.phaseStartedAt = now();
+    // every phone reveals the briefing lines on the same clock, then counts down to round 1 together
+    this.S.phaseEndsAt = this.S.config.autoStart ? now() + content.briefing.length * BRIEF_LINE_MS + BRIEF_COUNTDOWN_MS : null;
     this.S.clockStart = now();
     this.log("Briefing started", "phase");
     this.changed();
@@ -524,6 +531,8 @@ class Engine {
     for (const t of S.teams) { t.live.holding = {}; t.live.holdStart = null; }
     if (S.round >= S.config.outbreakAfter && !S.outbreakDone) { S.outbreakRound = S.round; this.outbreak(); }
     else if (S.outbreakDone && S.round > (S.outbreakRound || S.config.outbreakAfter)) this.openVote();
+    // no vote this time: the break countdown starts now (longer after the outbreak news, there's a lot to take in)
+    if (!(S.vote && !S.vote.result) && S.config.autoStart) S.phaseEndsAt = now() + S.config.breakSeconds * 1000 * (S.outbreakRound === S.round ? 1.5 : 1);
     this.log(`Round ${S.round} over`, "phase");
     this.changed();
     return { ok: true };
@@ -604,6 +613,7 @@ class Engine {
     }
     result.top = sorted.slice(0, 5).map(([pid, n]) => ({ name: this.name(pid), votes: n }));
     S.vote.result = result;
+    if (S.phase === "intermission" && S.config.autoStart) S.phaseEndsAt = now() + S.config.breakSeconds * 1000;
     this.changed();
     return { ok: true };
   }
@@ -721,7 +731,7 @@ class Engine {
         if (holder?.bot) {
           setTimeout(() => { key.revealed = true; this.changed(); }, 2500);
         } else {
-          this.emitTo(key.holder, "pinged", { from: p.name, team: t.name, color: t.color, label: key.label });
+          this.emitTo(key.holder, "pinged", { from: p.name, team: t.name, color: t.color, label: key.label, digit: key.digit });
         }
         return { ok: true };
       }
@@ -798,6 +808,8 @@ class Engine {
       if (tnow > S.phaseEndsAt) { this.endRound(); return; }
       if (S.config.autoAdvance && S.allSolvedAt && tnow - S.allSolvedAt > 20000) { this.endRound(); return; }
     }
+    // auto-advance (no projector): briefing → round 1, and the break between rounds → next round / finale
+    if (S.config.autoStart && S.phaseEndsAt && tnow > S.phaseEndsAt && (S.phase === "briefing" || (S.phase === "intermission" && !(S.vote && !S.vote.result)))) { this.next(); return; }
     if (S.phase === "intermission" && S.vote && !S.vote.result) {
       for (const p of Object.values(S.players)) {
         if (p.bot && p.botVoteAt && tnow > p.botVoteAt && !S.vote.votes[p.id]) {
@@ -1051,9 +1063,13 @@ class Engine {
       case "infect": this.infect(msg.pid, S.outbreakDone ? "bite" : "zero"); if (!S.outbreakDone) { S.outbreakDone = true; S.outbreakRound = S.round; } this.changed(); return { ok: true };
       case "cure": { const p = S.players[msg.pid]; if (p) { p.status = "human"; p.patientZero = false; } this.changed(); return { ok: true }; }
       case "config": {
-        const allowed = ["teamSize", "outbreakAfter", "roundMinutes", "voteSeconds", "finaleSeconds", "autoAdvance", "botSpeed", "hiveDoorSeconds"];
+        const allowed = ["teamSize", "outbreakAfter", "roundMinutes", "voteSeconds", "finaleSeconds", "autoAdvance", "botSpeed", "hiveDoorSeconds", "autoStart", "breakSeconds"];
         if (!allowed.includes(msg.key)) return { error: "Unknown setting" };
         S.config[msg.key] = typeof DEFAULT_CONFIG[msg.key] === "boolean" ? !!msg.value : Number(msg.value);
+        // switching auto-start mid-break starts or stops the phones' countdown
+        if (msg.key === "autoStart" && (S.phase === "briefing" || (S.phase === "intermission" && !(S.vote && !S.vote.result)))) {
+          S.phaseEndsAt = S.config.autoStart ? now() + (S.phase === "briefing" ? BRIEF_COUNTDOWN_MS : S.config.breakSeconds * 1000) : null;
+        }
         this.changed(); return { ok: true };
       }
       case "reset": return this.reset(msg.keepPlayers !== false);
