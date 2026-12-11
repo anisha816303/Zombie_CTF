@@ -75,7 +75,10 @@ puzzles (colour matching etc.) may be replaced with better ones.
 - **Events:** the host creates events (date, name, phone required or optional) in the Events tab; open,
   not-past events show on `/#register`, where people pick their night. Each ticket has an `eventId`.
   **Run tonight** (`setEvent`) starts a fresh game for that event; Check-in lists only its people and other
-  events' tickets can't join. No event selected = test mode. Events with registrations can't be deleted.
+  events' tickets can't join. No event selected = **test mode** (any paid ticket joins): "🧪 Start test mode" in Events,
+  and an orange bar on every host tab with **End test mode**, which deletes the test (no-event) tickets, empties the game and
+  goes back to the event that was running (`lastEventId`). Any event can be deleted; one with registrations needs DELETE typed
+  and deletes their tickets too. "Run tonight" never touches registrations.
 - **No projector needed** (none at the pilot): phones reveal the briefing on the server clock, then a shared
   "Round 1 starts in" countdown; between rounds a break countdown (`breakSeconds`, after the vote result).
   `autoStart` (host: "Phones run the show") makes the game advance by itself; host NEXT / +2 min still work.
@@ -123,8 +126,8 @@ puzzles (colour matching etc.) may be replaced with better ones.
       sheet instead of avatars, CC0 zombie dressing, the zombie hive race with three hive rooms,
       cure/contain votes. Verified in the browser and with the simulator.
       See `GAME_GUIDE.md` (how it plays), `DEPLOY.md` (Render + Cloudflare + event night), `ONLINE_TEST.md` (push + test on phones online), `TESTING.md` (local).
-- [x] Opening film (11 Dec 2026): HyperFrames edit of Blender camera shots, Qwen3-TTS voices (Marsh + announcer),
-      ACE-Step music, MMAudio effects. Tested in the browser (sync, rejoin, skip, replay) and with the simulator.
+- [x] Opening film (11 Dec 2026): HyperFrames edit of Blender camera shots, Qwen3-TTS voices (Marsh + announcer,
+      normalised to -16 LUFS), a synthesized dread score (`scenes/make_film_music.py`; only the induction-tape jingle is cheerful), MMAudio effects. Tested in the browser (sync, rejoin, skip, replay) and with the simulator.
 - [ ] Not yet: real-phone playtest with a group (and of the hive race), including the film's sound on iPhone; more cinematics for later plot points; richer sound design (sampled ambience; procedural ambience + stingers exist in `src/game/sfx.js`).
 
 ## Known problems

@@ -93,6 +93,7 @@ export default function Host() {
       </nav>
       {toast && <div className="host-toast" onClick={() => setToast(null)}>{toast}</div>}
       <main className="host-main">
+        {!v.eventId && <TestBar v={v} H={H} />}
         {tab === "events" && <Events v={v} H={H} />}
         {tab === "checkin" && <CheckIn v={v} H={H} goEvents={() => setTab("events")} />}
         {tab === "game" && <Game v={v} H={H} />}
@@ -120,7 +121,7 @@ function CheckIn({ v, H, goEvents }) {
       </div>
       {cur
         ? <div className="event-chip">Tonight: {cur.label}</div>
-        : <p className="err small">No event selected (test mode): any paid ticket can join. <button className="link" onClick={goEvents}>Pick tonight's event →</button></p>}
+        : <p className="muted small"><button className="link" onClick={goEvents}>Pick tonight's event →</button></p>}
       <p className="muted small">{v.registrations.length} registered · {paid} paid{list.length > 80 ? ` · showing 80 of ${list.length}, search to narrow` : ""}</p>
       {shown && (
         <div className="big-ticket" onClick={() => setShown(null)}>
@@ -152,6 +153,23 @@ function CheckIn({ v, H, goEvents }) {
   );
 }
 
+// Test mode (no event): any paid ticket can join. Ending it deletes the test tickets and goes back to the event.
+function TestBar({ v, H }) {
+  const back = v.events.find((e) => e.id === v.lastEventId);
+  const test = v.registrations.length; // in test mode the list is the no-event (test) tickets
+  const end = () => {
+    const msg = `End test mode?\n\nThis empties the game and deletes the ${test} test ticket(s) made in test mode.` +
+      (back ? `\nThen "${back.label}" runs again (its registrations are untouched).` : "\nNo event is running afterwards: pick one in Events.");
+    if (window.confirm(msg)) H({ type: "endTest" });
+  };
+  return (
+    <div className="test-bar">
+      <span>🧪 <b>TEST MODE</b> · any paid ticket can join</span>
+      <button className="btn-primary" onClick={end}>End test mode</button>
+    </div>
+  );
+}
+
 // Events: the dates people sign up for. "Run tonight" points the game at one event (fresh game, only its tickets).
 function Events({ v, H }) {
   const [date, setDate] = useState("");
@@ -170,6 +188,11 @@ function Events({ v, H }) {
       ? `Run "${ev.label}" now?\n\nThis starts a FRESH game: everyone currently in the game is removed, and only tickets for this event can join.`
       : "Switch to test mode (no event)? This starts a fresh game and any paid ticket can join.";
     if (window.confirm(busyGame ? `A game is in progress!\n\n${msg}` : msg)) H({ type: "setEvent", id: ev ? ev.id : null });
+  };
+  const del = (ev) => {
+    if (!ev.registered) { if (window.confirm(`Delete "${ev.label}"?`)) H({ type: "deleteEvent", id: ev.id }); return; }
+    const typed = window.prompt(`"${ev.label}" has ${ev.registered} registrations (${ev.paid} paid).\n\nDeleting it also deletes all their tickets. This cannot be undone.\n\nType DELETE to confirm.`);
+    if (typed && typed.trim().toUpperCase() === "DELETE") H({ type: "deleteEvent", id: ev.id, force: true });
   };
   const show = async (ev) => { const r = await H({ type: "eventRegs", id: ev.id }); if (r.ok) setList({ ev, regs: r.registrations }); };
   const csv = (ev, regs) => {
@@ -210,12 +233,12 @@ function Events({ v, H }) {
               {!past && <button className="btn-ghost" onClick={() => H({ type: "updateEvent", id: ev.id, open: !ev.open })}>{ev.open ? "Close sign-ups" : "Open sign-ups"}</button>}
               <button className="btn-ghost" onClick={() => H({ type: "updateEvent", id: ev.id, phoneRequired: !ev.phoneRequired })}>Phone: make {ev.phoneRequired ? "optional" : "required"}</button>
               <button className="btn-ghost" onClick={() => show(ev)}>List / CSV</button>
-              {!ev.registered && <button className="btn-ghost" onClick={() => window.confirm(`Delete "${ev.label}"?`) && H({ type: "deleteEvent", id: ev.id })}>Delete</button>}
+              <button className="btn-ghost danger" onClick={() => del(ev)}>Delete</button>
             </div>
           </div>
         );
       })}
-      {v.eventId && <p className="small"><button className="link" onClick={() => run(null)}>Switch to test mode (no event)</button></p>}
+      {v.eventId && <p className="small"><button className="btn-ghost" onClick={() => run(null)}>🧪 Start test mode</button></p>}
 
       {list && (
         <div className="card">

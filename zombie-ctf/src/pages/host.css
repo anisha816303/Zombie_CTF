@@ -32,3 +32,6 @@
 .log { font-size: 13px; display: flex; flex-direction: column; gap: 4px; }
 .log-zombie { color: #ff8070; } .log-phase { color: #fff; } .log-vote { color: #ffd25a; }
 .danger-zone .btn-ghost { margin-top: 8px; }
+.test-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; padding: 10px 12px; border: 1px dashed #f6ad55; border-radius: 10px; background: rgba(246, 173, 85, 0.08); color: #f6ad55; }
+.test-bar .btn-primary { width: auto; padding: 8px 14px; }
+.btn-ghost.danger { color: #ff4b3a; border-color: rgba(255, 75, 58, 0.5); }
