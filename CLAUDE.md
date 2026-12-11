@@ -80,6 +80,10 @@ puzzles (colour matching etc.) may be replaced with better ones.
   "Round 1 starts in" countdown; between rounds a break countdown (`breakSeconds`, after the vote result).
   `autoStart` (host: "Phones run the show") makes the game advance by itself; host NEXT / +2 min still work.
   `/#screen` is an optional extra.
+- **Opening film** (`public/intro/chrysalis.mp4`, 95 s, 720×1280, about 11 MB) replaces the text briefing.
+  "Start the opening film" begins it on every phone on the server clock (`content.film`: `lead` 8 s before it rolls,
+  then a 3 s buffer). Phones tap once to unlock sound, join mid-film in sync, can Skip, Watch again or Read the briefing.
+  Story: a hijacked corporate induction tape → Marsh's recording over the rooms → the code split between strangers → 01:47.
 - **Key digits you carry stay visible all round:** a yellow 🔑 chip in the room HUD (tap for who needs it),
   in the ☰ menu and on the solved screen, until that team is through its door. Pings include the digit.
 - **Rooms are big, with 3–4 places** (nodes) to walk between: floor arrows or the place strip.
@@ -119,7 +123,9 @@ puzzles (colour matching etc.) may be replaced with better ones.
       sheet instead of avatars, CC0 zombie dressing, the zombie hive race with three hive rooms,
       cure/contain votes. Verified in the browser and with the simulator.
       See `GAME_GUIDE.md` (how it plays), `DEPLOY.md` (Render + Cloudflare + event night), `ONLINE_TEST.md` (push + test on phones online), `TESTING.md` (local).
-- [ ] Not yet: real-phone playtest with a group (and of the hive race); HyperFrames cinematics for plot points; richer sound design (sampled ambience; procedural ambience + stingers exist in `src/game/sfx.js`).
+- [x] Opening film (11 Dec 2026): HyperFrames edit of Blender camera shots, Qwen3-TTS voices (Marsh + announcer),
+      ACE-Step music, MMAudio effects. Tested in the browser (sync, rejoin, skip, replay) and with the simulator.
+- [ ] Not yet: real-phone playtest with a group (and of the hive race), including the film's sound on iPhone; more cinematics for later plot points; richer sound design (sampled ambience; procedural ambience + stingers exist in `src/game/sfx.js`).
 
 ## Known problems
 - **Still open:** `zombie-ctf/backend/.env` with the **real MongoDB password is committed to git**.
@@ -174,6 +180,14 @@ puzzles (colour matching etc.) may be replaced with better ones.
 `bash scenes/render_all.sh [--preview] [rooms...]` renders and converts with a bloom pass (the ffmpeg
 filter must start with `format=gbrp`, or the image turns purple). `--layout-only` rewrites just the
 layout JSON (fast). A full render of all nine rooms (33 places) takes about 1.5–2 hours.
+
+### Opening film
+`zombie-ctf/film/` is the HyperFrames project (`index.html` + `compositions/`, `SPEC.md`, `STORYLINES.md`).
+Shots: `blender -b -P scenes/film_shots.py -- <shot>` → `scenes/out/film/make_shots.sh` → `film/assets/shots/`.
+Voices: `scenes/make_film_voice.py` (Pinokio Qwen3-TTS venv). Effects: `scenes/make_film_sfx.py` (MMAudio).
+Shots, music, effects and renders are gitignored (regenerable). Render with the HyperFrames CLI to `film/renders/`, then
+encode 720×1280 with loudnorm I=-15 into `public/intro/chrysalis.mp4` (+ poster `chrysalis.jpg`).
+`src/game/IntroFilm.jsx` plays it in sync; the player and screen views get `v.film` during the briefing.
 
 ### Audio clues
 Game logs: `scenes/make_audio_kokoro.py` (run with Pinokio's Kokoro Python, offline, voice `bf_emma`)

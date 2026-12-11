@@ -229,7 +229,7 @@ function Events({ v, H }) {
   );
 }
 
-const NEXT_LABEL = { lobby: "▶ Start briefing", briefing: "▶ Start round 1", round: "■ End round now", finale: "■ End finale" };
+const NEXT_LABEL = { lobby: "▶ Start the opening film", briefing: "▶ Start round 1", round: "■ End round now", finale: "■ End finale" };
 
 function Game({ v, H }) {
   const now = useNow(1000);
@@ -270,7 +270,7 @@ function Game({ v, H }) {
         <Setting key={`finaleSeconds-${c.finaleSeconds}`} label="Finale seconds" k="finaleSeconds" v={c.finaleSeconds} H={H} />
         <Setting key={`hiveDoorSeconds-${c.hiveDoorSeconds}`} label="Hive hatch auto-opens after (s)" k="hiveDoorSeconds" v={c.hiveDoorSeconds} H={H} />
         <Setting key={`botSpeed-${c.botSpeed}`} label="Bot speed ×" k="botSpeed" v={c.botSpeed} H={H} />
-        <label className="set-row"><span>Phones run the show: auto-start round 1 after the briefing, and the next round after each break (no projector needed)</span><input type="checkbox" checked={c.autoStart} onChange={(e) => H({ type: "config", key: "autoStart", value: e.target.checked })} /></label>
+        <label className="set-row"><span>Phones run the show: auto-start round 1 after the opening film, and the next round after each break (no projector needed)</span><input type="checkbox" checked={c.autoStart} onChange={(e) => H({ type: "config", key: "autoStart", value: e.target.checked })} /></label>
         <Setting key={`breakSeconds-${c.breakSeconds}`} label="Break between rounds (s)" k="breakSeconds" v={c.breakSeconds} H={H} />
         <label className="set-row"><span>Auto-end round 20s after all teams solve</span><input type="checkbox" checked={c.autoAdvance} onChange={(e) => H({ type: "config", key: "autoAdvance", value: e.target.checked })} /></label>
       </div>

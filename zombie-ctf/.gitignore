@@ -25,3 +25,10 @@ dist-ssr
 
 # Blender raw renders (the web copies live in public/rooms)
 scenes/out/
+
+# Opening film: heavy or regenerable working files (the shipped film is public/intro/)
+film/.hyperframes/
+film/renders/
+film/assets/shots/
+film/assets/music/
+film/assets/sfx/

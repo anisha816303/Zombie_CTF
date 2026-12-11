@@ -281,3 +281,15 @@ html, body { background: #000; margin: 0; overscroll-behavior: none; }
 .countdown { text-align: center; margin-top: 18px; padding: 18px 12px; border: 1px solid var(--g-line); border-radius: 14px; background: var(--g-card); }
 .count-big { font-size: 84px; line-height: 1; color: var(--g-acc); text-shadow: 0 0 24px rgba(143,255,217,.45); margin: 8px 0; font-variant-numeric: tabular-nums; }
 .count-big.small-count { font-size: 44px; }
+
+/* opening film (IntroFilm.jsx) */
+.film { position: fixed; inset: 0; z-index: 60; background: #000; display: grid; place-items: center; }
+.film video { width: 100%; height: 100%; object-fit: contain; background: #000; }
+.film-tap, .film-wait { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: rgba(0, 0, 0, 0.82); border: 0; color: var(--g-fg); font: inherit; text-align: center; padding: 24px; }
+.film-k { font-size: 12px; letter-spacing: 0.3em; text-transform: uppercase; color: var(--g-red); }
+.film-play { width: 104px; height: 104px; border-radius: 50%; border: 2px solid var(--g-acc); display: grid; place-items: center; font-size: 40px; color: var(--g-acc); }
+.film-go { font-size: 26px; color: #fff; }
+.film-n { font-size: 84px; color: var(--g-acc); font-variant-numeric: tabular-nums; }
+.film-hint { font-size: 13px; color: var(--g-dim); }
+.film-skip { position: absolute; top: calc(12px + env(safe-area-inset-top)); right: 12px; background: rgba(0, 0, 0, 0.5); color: var(--g-dim); border: 1px solid var(--g-line); border-radius: 16px; padding: 6px 12px; font-size: 13px; }
+.film-fail { flex-direction: column; gap: 16px; padding: 24px; text-align: center; color: var(--g-fg); }

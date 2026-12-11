@@ -1,0 +1,31 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; }
+    #log-panel { position: absolute; left: 70px; right: 70px; top: 330px; padding: 34px 40px 30px; background: rgba(2, 8, 7, 0.78); border-left: 6px solid #ff4b3a; font-family: "IBM Plex Mono", monospace; font-weight: 500; font-size: 33px; line-height: 1.6; color: #d9fff2; }
+    #log-h { color: #7fa79a; letter-spacing: 0.18em; font-size: 28px; margin-bottom: 10px; }
+    .log-l { white-space: pre; }
+    .log-red { color: #ff4b3a; font-weight: 600; }
+  </style>
+  <div id="root" data-composition-id="log" data-width="1080" data-height="1920">
+    <div id="log-panel">
+      <div id="log-h">STATION 7-B · EVENT LOG · LAST NIGHT</div>
+      <div class="log-l" id="log-1">01:46:58  ARC-7 COLD STORE   NOMINAL</div>
+      <div class="log-l" id="log-2">01:47:03  AUTH  MARSH, E.  LVL 5</div>
+      <div class="log-l log-red" id="log-3">01:47:04  ARC-7 COLD STORE   OFFLINE</div>
+      <div class="log-l log-red" id="log-4">01:47:09  CONTAINMENT        FAILED</div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      // local 0 = start of "Last night, at one forty-seven…"; the voice starts at 0.4, "clearance" lands at 3.36, "cold storage" at 5.04
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo("#log-panel", { clipPath: "inset(0 0 100% 0)" }, { clipPath: "inset(0 0 0% 0)", duration: 0.4, ease: "expo.out" }, 0.2);
+      const L = [["#log-1", 0.6], ["#log-2", 3.3], ["#log-3", 4.9], ["#log-4", 5.9]];
+      L.forEach(([id, t]) => tl.fromTo(id, { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.45, ease: "steps(34)" }, t));
+      // the red lines blink twice as they land
+      [4.9, 5.9].forEach((t, i) => { const id = i ? "#log-4" : "#log-3"; tl.to(id, { opacity: 0.2, duration: 0.05, yoyo: true, repeat: 3 }, t + 0.5); });
+      tl.to("#log-panel", { opacity: 0, filter: "blur(6px)", duration: 0.25 }, 6.7);
+      window.__timelines["log"] = tl;
+    })();
+  </script>
+</template>

@@ -1,0 +1,62 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; background: #050807; }
+    #wb-floor { position: absolute; inset: 0; background: url("assets/img/room_control.jpg"); background-size: 3200px 1600px; background-position: -1100px -200px; filter: blur(14px) brightness(0.28) saturate(0.6); transform: scale(1.3); }
+    #wb-svg { position: absolute; inset: 0; width: 1080px; height: 1920px; }
+    .wb-n { position: absolute; transform: translate(-50%, -50%); font-family: "Inter", sans-serif; font-weight: 700; font-size: 46px; color: #d9fff2; white-space: nowrap; padding: 6px 18px; border: 3px solid rgba(143, 255, 217, 0.35); background: rgba(5, 8, 7, 0.85); border-radius: 8px; }
+  </style>
+  <div id="root" data-composition-id="web" data-width="1080" data-height="1920">
+    <div id="wb-floor"></div>
+    <svg id="wb-svg" viewBox="0 0 1080 1920"></svg>
+    <div id="wb-names"></div>
+  </div>
+  <script>
+    (function () {
+      // local 0 = 0.3 s before "So talk to each other."; "Strangers" 2.34, "Especially the strangers" 3.76
+      const NAMES = ["Arjun", "Meera", "Kabir", "Ananya", "Rohan", "Isha", "Vikram", "Tara", "Nikhil", "Zoya", "Dev", "Pooja", "Sameer", "Leela", "Aditya", "Riya", "Karan", "Sana", "Varun", "Neha"];
+      const rnd = (s) => { s = Math.sin(s * 78.233) * 43758.5453; return s - Math.floor(s); };
+      const P = NAMES.map((n, i) => {
+        const c = i % 4, r = Math.floor(i / 4);
+        return [150 + c * 260 + (rnd(i) - 0.5) * 90 + (r % 2 ? 60 : -20), 250 + r * 245 + (rnd(i + 50) - 0.5) * 110];
+      });
+      const box = document.querySelector("#wb-names");
+      NAMES.forEach((n, i) => {
+        const d = document.createElement("div");
+        d.className = "wb-n"; d.id = `wb-n${i}`; d.textContent = n;
+        d.style.left = P[i][0] + "px"; d.style.top = P[i][1] + "px";
+        box.appendChild(d);
+      });
+      const svg = document.querySelector("#wb-svg");
+      const pairs = [];
+      for (let i = 0; i < NAMES.length; i++) for (let j = i + 1; j < NAMES.length; j++) {
+        const d = Math.hypot(P[i][0] - P[j][0], P[i][1] - P[j][1]);
+        pairs.push([i, j, d]);
+      }
+      const near = pairs.filter((p) => p[2] < 330).slice(0, 26);
+      const far = pairs.filter((p) => p[2] > 600).filter((p, k) => k % 5 === 0).slice(0, 22);
+      const mk = (p, k, cls) => {
+        const l = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        l.setAttribute("x1", P[p[0]][0]); l.setAttribute("y1", P[p[0]][1]);
+        l.setAttribute("x2", P[p[1]][0]); l.setAttribute("y2", P[p[1]][1]);
+        l.setAttribute("stroke", cls === "far" ? "#ffffff" : "#8fffd9");
+        l.setAttribute("stroke-width", cls === "far" ? 3 : 4);
+        l.setAttribute("stroke-dasharray", p[2]); l.setAttribute("stroke-dashoffset", p[2]);
+        l.setAttribute("opacity", cls === "far" ? 0.7 : 0.6);
+        l.id = `wb-${cls}${k}`;
+        svg.appendChild(l);
+      };
+      near.forEach((p, k) => mk(p, k, "near"));
+      far.forEach((p, k) => mk(p, k, "far"));
+
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo("#wb-floor", { opacity: 0 }, { opacity: 1, duration: 0.4 }, 0);
+      NAMES.forEach((n, i) => tl.fromTo(`#wb-n${i}`, { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.35, ease: "back.out(2)" }, 0.15 + rnd(i + 9) * 1.1));
+      near.forEach((p, k) => tl.to(`#wb-near${k}`, { strokeDashoffset: 0, duration: 0.45, ease: "power2.out" }, 0.9 + k * 0.045));
+      far.forEach((p, k) => tl.to(`#wb-far${k}`, { strokeDashoffset: 0, duration: 0.5, ease: "power2.out" }, 2.4 + k * 0.05));
+      // "especially the strangers": the whole room lights up
+      NAMES.forEach((n, i) => tl.to(`#wb-n${i}`, { borderColor: "#8fffd9", backgroundColor: "rgba(143,255,217,0.16)", color: "#ffffff", duration: 0.25 }, 3.9 + (i % 5) * 0.04));
+      tl.to("#wb-svg line", { opacity: 1, duration: 0.3 }, 3.9);
+      window.__timelines["web"] = tl;
+    })();
+  </script>
+</template>

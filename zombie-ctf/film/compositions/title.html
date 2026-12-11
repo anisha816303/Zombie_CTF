@@ -1,0 +1,42 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; background: #000; }
+    .ti-c { position: absolute; left: 0; right: 0; text-align: center; }
+    #ti-k { top: 700px; font-family: "IBM Plex Mono", monospace; font-weight: 600; font-size: 46px; letter-spacing: 0.6em; color: #7fa79a; padding-left: 0.6em; }
+    #ti-t { top: 770px; font-family: "League Gothic", sans-serif; font-size: 290px; line-height: 1; color: #d9fff2; letter-spacing: 0.02em; }
+    #ti-tr, #ti-tc { top: 770px; font-family: "League Gothic", sans-serif; font-size: 290px; line-height: 1; letter-spacing: 0.02em; mix-blend-mode: screen; }
+    #ti-tr { color: #ff2a1a; } #ti-tc { color: #00d8ff; }
+    #ti-s { top: 1130px; font-family: "IBM Plex Mono", monospace; font-weight: 500; font-size: 40px; letter-spacing: 0.24em; color: #d9fff2; }
+    #ti-l1 { top: 760px; font-family: "Inter", sans-serif; font-weight: 900; font-size: 104px; color: #ffffff; }
+    #ti-l2 { top: 890px; font-family: "Inter", sans-serif; font-weight: 900; font-size: 104px; color: #8fffd9; }
+    #ti-l1, #ti-l2, #ti-sh { opacity: 0; }
+    #ti-sh { top: 700px; font-family: "League Gothic", sans-serif; font-size: 420px; line-height: 1; color: #ff4b3a; }
+  </style>
+  <div id="root" data-composition-id="title" data-width="1080" data-height="1920">
+    <div class="ti-c" id="ti-k">PROJECT</div>
+    <div class="ti-c" id="ti-tr">CHRYSALIS</div>
+    <div class="ti-c" id="ti-tc">CHRYSALIS</div>
+    <div class="ti-c" id="ti-t">CHRYSALIS</div>
+    <div class="ti-c" id="ti-s">STATION 7-B · TONIGHT</div>
+    <div class="ti-c" id="ti-l1">Look around.</div>
+    <div class="ti-c" id="ti-l2">Say hello.</div>
+    <div class="ti-c" id="ti-sh">STAY HUMAN.</div>
+  </div>
+  <script>
+    (function () {
+      // local 0 = black after the tape dies; the title hits at 0.35 with the boom
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo("#ti-t", { opacity: 0, scale: 1.18 }, { opacity: 1, scale: 1, duration: 0.5, ease: "expo.out" }, 0.35);
+      tl.fromTo("#ti-tr", { opacity: 0.9, x: -34 }, { opacity: 0, x: 0, duration: 0.9, ease: "expo.out" }, 0.35);
+      tl.fromTo("#ti-tc", { opacity: 0.9, x: 34 }, { opacity: 0, x: 0, duration: 0.9, ease: "expo.out" }, 0.35);
+      tl.fromTo("#ti-k", { opacity: 0, scaleX: 1.5 }, { opacity: 1, scaleX: 1, duration: 0.9, ease: "expo.out" }, 0.55);
+      tl.fromTo("#ti-s", { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.6, ease: "steps(21)" }, 1.6);
+      tl.to(["#ti-k", "#ti-t", "#ti-s"], { opacity: 0, filter: "blur(8px)", duration: 0.25 }, 4.1);
+      tl.fromTo("#ti-l1", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2 }, 4.55);
+      tl.fromTo("#ti-l2", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2 }, 5.25);
+      tl.to(["#ti-l1", "#ti-l2"], { opacity: 0, filter: "blur(8px)", duration: 0.2 }, 7.0);
+      tl.fromTo("#ti-sh", { opacity: 0, scale: 1.25 }, { opacity: 1, scale: 1, duration: 0.25, ease: "power4.out" }, 7.35);
+      window.__timelines["title"] = tl;
+    })();
+  </script>
+</template>

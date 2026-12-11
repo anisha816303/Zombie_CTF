@@ -3,6 +3,7 @@ import { getSocket, useNow, fmtLeft, stationClock } from "../game/net";
 import WakeNote from "../game/WakeNote";
 import { getLayout } from "../game/layouts";
 import "./screen.css";
+import IntroFilm from "../game/IntroFilm";
 
 // Projector / TV view. Public: shows nothing secret (no names of zombies until the end).
 export default function Screen() {
@@ -41,7 +42,7 @@ export default function Screen() {
         </div>
       )}
 
-      {v.phase === "briefing" && <Briefing lines={v.briefing} />}
+      {v.phase === "briefing" && <ScreenBriefing v={v} now={now} />}
 
       {v.phase === "round" && (
         <div className="scr-round">
@@ -120,6 +121,14 @@ export default function Screen() {
       )}
     </div>
   );
+}
+
+// The projector plays the film in sync with the phones (click once for sound), then the text lines
+function ScreenBriefing({ v, now }) {
+  const [out, setOut] = useState(false);
+  const f = v.film;
+  if (f && !out && (now - v.phaseStartedAt) / 1000 - f.lead < f.seconds) return <IntroFilm film={f} startedAt={v.phaseStartedAt} big onExit={() => setOut(true)} />;
+  return <Briefing lines={v.briefing} />;
 }
 
 function Briefing({ lines }) {

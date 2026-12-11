@@ -1,0 +1,52 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; background: #0b100f; }
+    #cd-door { position: absolute; inset: 0; background: repeating-linear-gradient(90deg, #121a18 0 118px, #0e1513 118px 120px); }
+    .cd-haz { position: absolute; left: 0; right: 0; height: 110px; background: repeating-linear-gradient(-45deg, #e8b923 0 50px, #111 50px 100px); }
+    #cd-haz-t { top: 0; } #cd-haz-b { bottom: 0; }
+    #cd-label { position: absolute; top: 180px; left: 0; right: 0; text-align: center; font-family: "IBM Plex Mono", monospace; font-weight: 600; font-size: 42px; letter-spacing: 0.3em; color: #7fa79a; }
+    .cd-p { position: absolute; width: 440px; height: 500px; background: #050807; border: 6px solid #1f2b28; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .cd-d { font-family: "League Gothic", sans-serif; font-size: 400px; line-height: 0.9; color: #8fffd9; }
+    .cd-team { font-family: "Inter", sans-serif; font-weight: 900; font-size: 50px; letter-spacing: 0.12em; margin-top: 6px; opacity: 0; }
+    #cd-p0 { left: 80px; top: 290px; } #cd-p1 { left: 560px; top: 290px; }
+    #cd-p2 { left: 80px; top: 830px; } #cd-p3 { left: 560px; top: 830px; }
+    #cd-locked { position: absolute; left: 0; right: 0; top: 650px; text-align: center; font-family: "League Gothic", sans-serif; font-size: 300px; line-height: 1; color: #ff4b3a; letter-spacing: 0.04em; opacity: 0; }
+    #cd-locked span { background: #050807; padding: 0 40px; border: 10px solid #ff4b3a; }
+  </style>
+  <div id="root" data-composition-id="code" data-width="1080" data-height="1920">
+    <div id="cd-door"></div>
+    <div class="cd-haz" id="cd-haz-t"></div>
+    <div class="cd-haz" id="cd-haz-b"></div>
+    <div id="cd-label">DOOR CODE · 4 DIGITS</div>
+    <div class="cd-p" id="cd-p0"><div class="cd-d">4</div><div class="cd-team" style="color: #4fd1c5">KESTREL</div></div>
+    <div class="cd-p" id="cd-p1"><div class="cd-d">7</div><div class="cd-team" style="color: #f6ad55">VIPER</div></div>
+    <div class="cd-p" id="cd-p2"><div class="cd-d">1</div><div class="cd-team" style="color: #90cdf4">HALCYON</div></div>
+    <div class="cd-p" id="cd-p3"><div class="cd-d">9</div><div class="cd-team" style="color: #b794f4">RAVEN</div></div>
+    <div id="cd-locked" data-layout-allow-overlap data-layout-allow-occlusion><span>LOCKED</span></div>
+  </div>
+  <script>
+    (function () {
+      // local 0 = 0.3 s before "But no door down there opens for one team"; "one team" 2.48, "split" 4.52
+      const tl = gsap.timeline({ paused: true });
+      const C = ["#4fd1c5", "#f6ad55", "#90cdf4", "#b794f4"];
+      const OUT = [[-40, -40], [40, -40], [-40, 40], [40, 40]];
+      tl.fromTo("#cd-label", { opacity: 0 }, { opacity: 1, duration: 0.3 }, 0.1);
+      for (let i = 0; i < 4; i++) {
+        tl.fromTo(`#cd-p${i}`, { opacity: 0, scale: 0.85 }, { opacity: 1, scale: 1, duration: 0.45, ease: "expo.out" }, 0.1 + i * 0.12);
+      }
+      // one team alone: the door refuses
+      tl.fromTo("#cd-locked", { opacity: 0, scale: 1.3 }, { opacity: 1, scale: 1, duration: 0.16, ease: "power4.out" }, 2.6);
+      tl.to("#cd-locked", { x: -24, duration: 0.05, yoyo: true, repeat: 5, ease: "none" }, 2.76);
+      tl.to("#cd-locked", { opacity: 0, filter: "blur(8px)", duration: 0.2 }, 3.85);
+      // split between you: each digit goes to a different team
+      for (let i = 0; i < 4; i++) {
+        const t = 4.5 + i * 0.1;
+        tl.to(`#cd-p${i}`, { x: OUT[i][0], y: OUT[i][1], borderColor: C[i], backgroundColor: C[i] + "22", duration: 0.45, ease: "expo.out" }, t);
+        tl.to(`#cd-p${i} .cd-d`, { color: C[i], duration: 0.3 }, t);
+        tl.fromTo(`#cd-p${i} .cd-team`, { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.35, ease: "expo.out" }, t + 0.1);
+      }
+      tl.to("#cd-label", { opacity: 0, duration: 0.2 }, 4.5);
+      window.__timelines["code"] = tl;
+    })();
+  </script>
+</template>

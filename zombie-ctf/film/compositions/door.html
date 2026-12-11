@@ -1,0 +1,30 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; }
+    #dr-shake { position: absolute; inset: -60px; }
+    .dr-half { position: absolute; left: 0; right: 0; height: 1020px; background: repeating-linear-gradient(90deg, #1a2220 0 178px, #141b19 178px 180px); }
+    .dr-edge { position: absolute; left: 0; right: 0; height: 120px; background: repeating-linear-gradient(-45deg, #e8b923 0 60px, #111 60px 120px); }
+    #dr-top { top: 0; } #dr-top .dr-edge { bottom: 0; }
+    #dr-bot { bottom: 0; } #dr-bot .dr-edge { top: 0; }
+    #dr-black { position: absolute; inset: 0; background: #000; opacity: 0; }
+  </style>
+  <div id="root" data-composition-id="door" data-width="1080" data-height="1920">
+    <div id="dr-shake">
+      <div class="dr-half" id="dr-top"><div class="dr-edge"></div></div>
+      <div class="dr-half" id="dr-bot"><div class="dr-edge"></div></div>
+    </div>
+    <div id="dr-black"></div>
+  </div>
+  <script>
+    (function () {
+      // local 0 = 0.4 s before "Forever." The two leaves meet on the word, the frame shakes, then black.
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo("#dr-top", { y: -1100 }, { y: 0, duration: 0.3, ease: "power4.in" }, 0.1);
+      tl.fromTo("#dr-bot", { y: 1100 }, { y: 0, duration: 0.3, ease: "power4.in" }, 0.1);
+      const S = [26, -20, 14, -9, 5, -2, 0];
+      S.forEach((v, i) => tl.set("#dr-shake", { y: v, x: i % 2 ? -v * 0.4 : v * 0.4 }, 0.4 + i / 30));
+      tl.to("#dr-black", { opacity: 1, duration: 0.6, ease: "power2.in" }, 0.75);
+      window.__timelines["door"] = tl;
+    })();
+  </script>
+</template>

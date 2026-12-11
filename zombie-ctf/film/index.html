@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; background: #000; }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; }
+      #black { position: absolute; inset: 0; background: #000; }
+      .shot { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; object-fit: cover; }
+    </style>
+  </head>
+  <body>
+    <!-- Project Chrysalis opening film. Plan: SPEC.md. Clock: the voice (voice_words.json). -->
+    <div id="root" data-composition-id="main" data-start="0" data-duration="95" data-width="1080" data-height="1920">
+      <div id="black" class="clip" data-start="0" data-duration="95" data-track-index="0" style="z-index: 0"></div>
+
+      <!-- ── picture: one scene or shot at a time ─────────────────────────── -->
+      <div id="tape" data-composition-id="tape" data-composition-src="compositions/tape.html" data-start="0" data-duration="14.4" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920" style="z-index: 2"></div>
+      <div id="override" data-composition-id="override" data-composition-src="compositions/override.html" data-start="14.4" data-duration="3.0" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920" style="z-index: 2"></div>
+      <video id="sh-tanks" class="clip shot" src="assets/shots/lab_tanks.mp4" muted playsinline data-start="17.4" data-duration="7.2" data-playback-rate="0.833" data-track-index="2" style="z-index: 1"></video>
+      <video id="sh-sign" class="clip shot" src="assets/shots/cold_sign.mp4" muted playsinline data-start="24.6" data-duration="7.0" data-track-index="2" style="z-index: 1"></video>
+      <video id="sh-breach" class="clip shot" src="assets/shots/lab_breach.mp4" muted playsinline data-start="31.6" data-duration="4.8" data-media-start="0.6" data-track-index="2" style="z-index: 1"></video>
+      <video id="sh-gate" class="clip shot" src="assets/shots/sector_gate.mp4" muted playsinline data-start="36.4" data-duration="3.2" data-media-start="1.6" data-track-index="2" style="z-index: 1"></video>
+      <video id="sh-ward" class="clip shot" src="assets/shots/med_ward.mp4" muted playsinline data-start="39.6" data-duration="6.4" data-media-start="0.6" data-track-index="2" style="z-index: 1"></video>
+      <div id="rooms" data-composition-id="rooms" data-composition-src="compositions/rooms.html" data-start="46.0" data-duration="6.6" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920" style="z-index: 2"></div>
+      <div id="code" data-composition-id="code" data-composition-src="compositions/code.html" data-start="52.6" data-duration="6.4" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920" style="z-index: 2"></div>
+      <div id="web" data-composition-id="web" data-composition-src="compositions/web.html" data-start="59.0" data-duration="5.8" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920" style="z-index: 2"></div>
+      <video id="sh-core" class="clip shot" src="assets/shots/core_pillar.mp4" muted playsinline data-start="64.8" data-duration="8.2" data-playback-rate="0.975" data-track-index="2" style="z-index: 1"></video>
+      <video id="sh-pod" class="clip shot" src="assets/shots/cold_pod.mp4" muted playsinline data-start="76.0" data-duration="6.7" data-media-start="1.3" data-track-index="2" style="z-index: 1"></video>
+      <div id="tape2" data-composition-id="tape2" data-composition-src="compositions/tape2.html" data-start="82.9" data-duration="1.8" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920" style="z-index: 2"></div>
+      <div id="title" data-composition-id="title" data-composition-src="compositions/title.html" data-start="84.7" data-duration="10.3" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920" style="z-index: 2"></div>
+
+      <!-- ── overlays on the footage ───────────────────────────────────────── -->
+      <div id="log" data-composition-id="log" data-composition-src="compositions/log.html" data-start="24.6" data-duration="7.0" data-track-index="3" data-track-kind="graphics" data-width="1080" data-height="1920" style="z-index: 3"></div>
+      <div id="clock" data-composition-id="clock" data-composition-src="compositions/clock.html" data-start="64.8" data-duration="7.8" data-track-index="3" data-track-kind="graphics" data-width="1080" data-height="1920" style="z-index: 3"></div>
+      <div id="door" data-composition-id="door" data-composition-src="compositions/door.html" data-start="72.6" data-duration="3.4" data-track-index="3" data-track-kind="graphics" data-width="1080" data-height="1920" style="z-index: 3"></div>
+      <div id="captions" data-composition-id="captions" data-composition-src="compositions/captions.html" data-start="17.4" data-duration="65.6" data-track-index="4" data-track-kind="captions" data-width="1080" data-height="1920" style="z-index: 5"></div>
+
+      <!-- ── voice ─────────────────────────────────────────────────────────── -->
+      <audio id="vo-c1" class="clip" src="assets/voice/c1.wav" data-start="2.2" data-duration="5.28" data-track-index="10" data-volume="1"></audio>
+      <audio id="vo-c2" class="clip" src="assets/voice/c2.wav" data-start="7.6" data-duration="5.98" data-track-index="10" data-volume="1"></audio>
+      <audio id="vo-m1" class="clip" src="assets/voice/m1.wav" data-start="18.0" data-duration="2.48" data-track-index="10" data-volume="1"></audio>
+      <audio id="vo-m2" class="clip" src="assets/voice/m2.wav" data-start="21.0" data-duration="3.70" data-track-index="10" data-volume="1"></audio>
+      <audio id="vo-m3" class="clip" src="assets/voice/m3.wav" data-start="25.0" data-duration="5.60" data-track-index="10" data-volume="1"></audio>
+      <audio id="vo-m4" class="clip" src="assets/voice/m4.wav" data-start="31.9" data-duration="4.36" data-track-index="10" data-volume="1"></audio>
+      <audio id="vo-m5" class="clip" src="assets/voice/m5.wav" data-start="36.6" data-duration="1.78" data-track-index="10" data-volume="1"></audio>
+      <audio id="vo-m6" class="clip" src="assets/voice/m6.wav" data-start="40.0" data-duration="2.88" data-track-index="10" data-volume="1"></audio>
+      <audio id="vo-m7" class="clip" src="assets/voice/m7.wav" data-start="46.3" data-duration="5.80" data-track-index="10" data-volume="1"></audio>
+      <audio id="vo-m8" class="clip" src="assets/voice/m8.wav" data-start="52.9" data-duration="5.32" data-track-index="10" data-volume="1"></audio>
+      <audio id="vo-m9" class="clip" src="assets/voice/m9.wav" data-start="59.3" data-duration="4.80" data-track-index="10" data-volume="1"></audio>
+      <audio id="vo-m10" class="clip" src="assets/voice/m10.wav" data-start="65.1" data-duration="4.42" data-track-index="10" data-volume="1"></audio>
+      <audio id="vo-m11" class="clip" src="assets/voice/m11.wav" data-start="70.0" data-duration="3.72" data-track-index="10" data-volume="1"></audio>
+      <audio id="vo-m12" class="clip" src="assets/voice/m12.wav" data-start="74.6" data-duration="1.06" data-track-index="10" data-volume="1"></audio>
+      <audio id="vo-m13" class="clip" src="assets/voice/m13.wav" data-start="76.6" data-duration="4.08" data-track-index="10" data-volume="1"></audio>
+      <audio id="vo-m14" class="clip" src="assets/voice/m14.wav" data-start="81.6" data-duration="0.96" data-track-index="10" data-volume="1"></audio>
+      <audio id="vo-c3" class="clip" src="assets/voice/c3.wav" data-start="83.1" data-duration="1.04" data-track-index="10" data-volume="1"></audio>
+
+      <!-- ── music ─────────────────────────────────────────────────────────── -->
+      <audio id="mu-corp" class="clip" src="assets/music/corporate.wav" data-start="0" data-duration="13.55" data-track-index="11" data-volume="0.32" data-fade-in="0.3"></audio>
+      <audio id="mu-dark" class="clip" src="assets/music/dark.wav" data-start="17.0" data-duration="29.5" data-track-index="11" data-volume="0.5" data-fade-in="1.5" data-fade-out="2.5"></audio>
+      <audio id="mu-build" class="clip" src="assets/music/build.wav" data-start="45.0" data-duration="28.0" data-track-index="12" data-volume="0.42" data-fade-in="2.0"></audio>
+      <audio id="mu-title" class="clip" src="assets/music/title.wav" data-start="84.9" data-duration="10.1" data-track-index="11" data-volume="0.7" data-fade-out="2.0"></audio>
+      <audio id="mu-corp2" class="clip" src="assets/music/corporate.wav" data-start="82.9" data-duration="1.7" data-media-start="2.0" data-track-index="12" data-volume="0.3"></audio>
+
+      <!-- ── sound: each hit one frame after its picture ──────────────────── -->
+      <audio id="fx-tape" class="clip" src="assets/sfx/tape_in.wav" data-start="0" data-duration="4.02" data-track-index="13" data-volume="0.5"></audio>
+      <audio id="fx-glitch" class="clip" src="assets/sfx/glitch.wav" data-start="13.5" data-duration="0.95" data-track-index="13" data-volume="0.75" data-fade-out="0.1"></audio>
+      <audio id="fx-impact" class="clip" src="assets/sfx/impact.wav" data-start="14.02" data-duration="5.02" data-track-index="14" data-volume="0.95"></audio>
+      <audio id="fx-recorder" class="clip" src="assets/sfx/recorder.wav" data-start="16.4" data-duration="3.02" data-track-index="13" data-volume="0.9"></audio>
+      <audio id="fx-roomtone" class="clip" src="assets/sfx/room_tone.wav" data-start="17.4" data-duration="7.2" data-track-index="15" data-volume="0.35" data-fade-in="1" data-fade-out="0.5"></audio>
+      <audio id="fx-cold" class="clip" src="assets/sfx/cold_room.wav" data-start="24.6" data-duration="7.0" data-track-index="15" data-volume="0.3" data-fade-in="0.3" data-fade-out="0.4"></audio>
+      <audio id="fx-flicker" class="clip" src="assets/sfx/flicker.wav" data-start="31.6" data-duration="4.0" data-track-index="15" data-volume="0.45"></audio>
+      <audio id="fx-door" class="clip" src="assets/sfx/door_close.wav" data-start="35.55" data-duration="5.02" data-track-index="13" data-volume="0.85"></audio>
+      <audio id="fx-roomtone2" class="clip" src="assets/sfx/room_tone.wav" data-start="39.6" data-duration="6.4" data-media-start="2" data-track-index="15" data-volume="0.35" data-fade-out="0.4"></audio>
+      <audio id="fx-groan" class="clip" src="assets/sfx/groan.wav" data-start="40.6" data-duration="4.02" data-track-index="14" data-volume="0.55"></audio>
+      <audio id="fx-snarl" class="clip" src="assets/sfx/snarl.wav" data-start="42.75" data-duration="3.02" data-track-index="13" data-volume="0.7"></audio>
+      <audio id="fx-whoosh" class="clip" src="assets/sfx/whoosh.wav" data-start="45.62" data-duration="2.02" data-track-index="14" data-volume="0.45"></audio>
+      <audio id="fx-flicker2" class="clip" src="assets/sfx/flicker.wav" data-start="49.5" data-duration="2.2" data-media-start="1.0" data-track-index="15" data-volume="0.35"></audio>
+      <audio id="fx-static" class="clip" src="assets/sfx/static.wav" data-start="55.1" data-duration="0.9" data-track-index="13" data-volume="0.4"></audio>
+      <audio id="fx-ticks" class="clip" src="assets/sfx/ticks.wav" data-start="64.9" data-duration="0.75" data-media-start="1.6" data-track-index="13" data-volume="0.7"></audio>
+      <audio id="fx-alarm" class="clip" src="assets/sfx/alarm.wav" data-start="65.8" data-duration="7.2" data-track-index="15" data-volume="0.3" data-fade-in="1.5"></audio>
+      <audio id="fx-blast" class="clip" src="assets/sfx/blast_door.wav" data-start="71.15" data-duration="5.02" data-track-index="14" data-volume="1"></audio>
+      <audio id="fx-heart" class="clip" src="assets/sfx/heartbeat.wav" data-start="75.6" data-duration="7.1" data-track-index="15" data-volume="0.75" data-fade-in="0.6"></audio>
+      <audio id="fx-glass" class="clip" src="assets/sfx/glass.wav" data-start="76.3" data-duration="5.0" data-track-index="13" data-volume="0.6"></audio>
+      <audio id="fx-glitch2" class="clip" src="assets/sfx/glitch2.wav" data-start="82.75" data-duration="0.3" data-track-index="14" data-volume="0.6"></audio>
+      <audio id="fx-glitch3" class="clip" src="assets/sfx/glitch.wav" data-start="83.95" data-duration="0.75" data-media-start="0.5" data-track-index="14" data-volume="0.7"></audio>
+      <audio id="fx-impact2" class="clip" src="assets/sfx/impact2.wav" data-start="84.62" data-duration="5.02" data-track-index="13" data-volume="1"></audio>
+    </div>
+    <script>
+      const tl = gsap.timeline({ paused: true });
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>

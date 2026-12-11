@@ -1,0 +1,59 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+    .cp { position: absolute; left: 70px; right: 70px; top: 1400px; text-align: center; opacity: 0; }
+    .cp span.t { display: inline; font-family: "Inter", sans-serif; font-weight: 700; font-size: 54px; line-height: 1.32; color: #f5fffb; background: rgba(0, 0, 0, 0.62); padding: 4px 18px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+    .cp em { font-style: normal; color: #ff4b3a; }
+    .cp.big span.t { font-family: "League Gothic", sans-serif; font-weight: 400; font-size: 190px; line-height: 1; background: none; color: #ff4b3a; letter-spacing: 0.02em; }
+    .cp.lift { top: 1470px; }
+  </style>
+  <div id="root" data-composition-id="captions" data-width="1080" data-height="1920"></div>
+  <script>
+    (function () {
+      // [start, end, text] in film seconds (the host starts at 17.4); words timed from film/voice_words.json
+      const HOST = 17.4;
+      const C = [
+        [18.0, 19.2, "If you're seeing this,"],
+        [19.2, 20.7, "you're the new night shift."],
+        [21.0, 22.7, "I'm so sorry."],
+        [22.7, 24.9, "Nobody was meant to be down here tonight."],
+        [25.0, 26.5, "Last night, at <em>01:47</em>,"],
+        [26.5, 28.3, "someone used my clearance"],
+        [28.3, 30.8, "to shut down ARC-7 cold storage."],
+        [31.9, 34.3, "ARC-7 was the only thing"],
+        [34.3, 36.4, "holding the Chrysalis vector back."],
+        [36.6, 38.8, "The station <em>sealed</em> itself."],
+        [40.0, 41.6, "Most of the staff are…"],
+        [41.6, 43.6, "CHANGED.", "big"],
+        [46.3, 49.4, "I hid what's left of ARC-7 across the station."],
+        [49.4, 52.4, "Room by room, you can rebuild it."],
+        [52.9, 56.0, "But no door down there opens for one team."],
+        [56.0, 58.5, "Every code is split between you."],
+        [59.3, 61.3, "So talk to each other."],
+        [61.3, 62.7, "Strangers too."],
+        [62.7, 64.6, "Especially the strangers."],
+        [65.1, 66.8, "At <em>01:47</em> tonight,"],
+        [66.8, 69.8, "the Director's override fires again."],
+        [70.0, 73.0, "When it does, Station 7-B is sealed."],
+        [73.0, 74.3, "FOREVER.", "big"],
+        [74.6, 76.1, "One more thing."],
+        [76.6, 78.1, "The vector incubates."],
+        [78.1, 81.2, "Some of you may already <em>carry it</em>…"],
+        [81.6, 82.75, "…and not know."],
+      ];
+      const root = document.querySelector('[data-composition-id="captions"]');
+      const tl = gsap.timeline({ paused: true });
+      C.forEach(([a, b, txt, cls], i) => {
+        const d = document.createElement("div");
+        d.className = "cp" + (cls ? " " + cls : (a >= 46 && a < 52.6 ? " lift" : "")); d.id = `cp-${i}`;
+        d.innerHTML = `<span class="t">${txt}</span>`;
+        root.appendChild(d);
+        const s = a - HOST, e = b - HOST;
+        if (cls === "big") tl.fromTo(d, { opacity: 0, scale: 1.35 }, { opacity: 1, scale: 1, duration: 0.16, ease: "power4.out" }, s);
+        else tl.fromTo(d, { opacity: 0 }, { opacity: 1, duration: 0.08, ease: "none" }, s);
+        tl.to(d, { opacity: 0, duration: 0.1, ease: "none" }, e - 0.1);
+      });
+      window.__timelines["captions"] = tl;
+    })();
+  </script>
+</template>

@@ -1,5 +1,8 @@
 // Story text shared by phones and the projector screen.
 module.exports = {
+  // The opening film (zombie-ctf/film/, rendered to public/intro/). Phones play it in sync on the server clock,
+  // starting `lead` seconds after the briefing begins. The briefing lines below are its text version.
+  film: { src: "/intro/chrysalis.mp4", poster: "/intro/chrysalis.jpg", seconds: 95, lead: 8 },
   briefing: [
     "STATION 7-B. 23:12, station time.",
     "You were hired this week. Tonight was meant to be your induction.",

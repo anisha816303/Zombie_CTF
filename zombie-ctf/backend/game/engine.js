@@ -26,7 +26,9 @@ const { makeRng } = require("./rng");
 const TICKET_CHARS = "ACDEFGHJKMNPQRTUVWXY34679";
 const now = () => Date.now();
 
-const BRIEF_LINE_MS = 5000; // one briefing line every 5 s on every phone
+// The briefing is the opening film: every phone plays it on the server clock, starting lead seconds after
+// the host presses start (time to tap "play" with sound up), then counts down to round 1 together.
+const FILM_END_MS = (content.film.lead + content.film.seconds + 3) * 1000;
 const BRIEF_COUNTDOWN_MS = 15000; // then "Round 1 starts in 15"
 const DEFAULT_CONFIG = {
   teamSize: 4,
@@ -370,8 +372,8 @@ class Engine {
     if (this.S.phase !== "lobby") return { error: "Game already started" };
     this.S.phase = "briefing";
     this.S.phaseStartedAt = now();
-    // every phone reveals the briefing lines on the same clock, then counts down to round 1 together
-    this.S.phaseEndsAt = this.S.config.autoStart ? now() + content.briefing.length * BRIEF_LINE_MS + BRIEF_COUNTDOWN_MS : null;
+    // every phone plays the film on the same clock, then counts down to round 1 together
+    this.S.phaseEndsAt = this.S.config.autoStart ? now() + FILM_END_MS + BRIEF_COUNTDOWN_MS : null;
     this.S.clockStart = now();
     this.log("Briefing started", "phase");
     this.changed();
@@ -889,7 +891,7 @@ class Engine {
     const p = S.players[pid];
     const v = { ...this.base(), me: { id: pid, name: p.name, status: p.status, patientZero: !!p.patientZero }, notices: p.notices || [] };
     if (S.phase === "lobby") v.lobby = { names: Object.values(S.players).filter((x) => !x.bot).map((x) => x.name).slice(-60) };
-    if (S.phase === "briefing") v.briefing = content.briefing;
+    if (S.phase === "briefing") { v.briefing = content.briefing; v.film = content.film; }
     if (S.phase === "round" || S.phase === "intermission") {
       const t = this.team(pid);
       v.teams = this.teamsProgress();
@@ -993,7 +995,7 @@ class Engine {
     const S = this.S;
     const v = { ...this.base(), teams: this.teamsProgress() };
     if (S.phase === "lobby") v.lobby = { names: Object.values(S.players).filter((x) => !x.bot).map((x) => x.name) };
-    if (S.phase === "briefing") v.briefing = content.briefing;
+    if (S.phase === "briefing") { v.briefing = content.briefing; v.film = content.film; }
     if (S.phase === "round") v.intro = this.puzzle().intro;
     if (S.phase === "intermission") {
       v.reveal = this.puzzle()?.reveal;
@@ -1068,7 +1070,7 @@ class Engine {
         S.config[msg.key] = typeof DEFAULT_CONFIG[msg.key] === "boolean" ? !!msg.value : Number(msg.value);
         // switching auto-start mid-break starts or stops the phones' countdown
         if (msg.key === "autoStart" && (S.phase === "briefing" || (S.phase === "intermission" && !(S.vote && !S.vote.result)))) {
-          S.phaseEndsAt = S.config.autoStart ? now() + (S.phase === "briefing" ? BRIEF_COUNTDOWN_MS : S.config.breakSeconds * 1000) : null;
+          S.phaseEndsAt = S.config.autoStart ? (S.phase === "briefing" ? Math.max(now(), S.phaseStartedAt + FILM_END_MS) + BRIEF_COUNTDOWN_MS : now() + S.config.breakSeconds * 1000) : null;
         }
         this.changed(); return { ok: true };
       }

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { usePlayer, act, useNow, fmtLeft, stationClock } from "./net";
 import WakeNote from "./WakeNote";
 import RoomScene from "./RoomScene";
@@ -7,6 +7,7 @@ import SettingsSheet from "../components/Settings/SettingsSheet";
 import "../components/Tutorial/TutorialRoom.css";
 import "./game.css";
 import { play, ambience, soundOn, setSound } from "./sfx";
+import IntroFilm, { prefetchFilm } from "./IntroFilm";
 
 // Sound cues from state transitions (the phone hears what changed, never guesses).
 function useSoundtrack(state) {
@@ -129,6 +130,7 @@ function Join({ onJoin, error, waiting, initial }) {
 
 // ── lobby / briefing ───────────────────────────────────────────────────
 function Lobby({ state }) {
+  useEffect(() => prefetchFilm(), []);
   return (
     <Shell>
       <div className="card">
@@ -148,27 +150,29 @@ function Lobby({ state }) {
 }
 
 function Briefing({ state }) {
-  // every phone reveals the lines on the server clock, so the whole room reads the same line at the same moment
-  const now = useNow(250);
-  const [skip, setSkip] = useState(false);
-  const lines = state.briefing;
-  const n = skip ? lines.length : Math.min(lines.length, 1 + Math.floor((now - state.phaseStartedAt) / 5000));
+  // the opening film plays on every phone on the server clock; after it, the shared countdown to round 1
+  const now = useNow(500);
+  const film = state.film;
+  const [out, setOut] = useState(null); // why this phone left the film: "ended" | "skipped" | "failed"
+  const [solo, setSolo] = useState(false); // "Watch again": from the start, on this phone only
+  const [read, setRead] = useState(false);
+  const filmOver = !film || (now - state.phaseStartedAt) / 1000 - film.lead >= film.seconds;
   const left = state.phaseEndsAt ? Math.max(0, Math.ceil((state.phaseEndsAt - now) / 1000)) : null;
-  const endRef = useRef(null);
-  // keep the newest line (and then the countdown) on screen without scrolling
-  useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [n]);
+  if (film && (solo || (!out && !filmOver)))
+    return <IntroFilm key={solo ? "solo" : "live"} film={film} startedAt={state.phaseStartedAt} solo={solo} onExit={(why) => { setSolo(false); setOut(why); if (why === "failed") setRead(true); }} />;
   return (
     <Shell className="briefing">
-      <div className="kicker red">Incoming transmission</div>
-      {lines.slice(0, n).map((l, i) => <p key={i} className="brief-line">{l}</p>)}
-      {n < lines.length ? <button className="btn-ghost" onClick={() => setSkip(true)}>Skip</button> : left != null ? (
+      <div className="kicker red">Transmission ended</div>
+      {left != null ? (
         <div className="countdown">
           <div className="kicker">Round 1 starts in</div>
           <div className="count-big">{left}</div>
           <p className="small muted">Phone unlocked, sound up. Your team appears here when the timer hits zero.</p>
         </div>
       ) : <p className="muted pulse">Round 1 starts when the host says go.</p>}
-      <div ref={endRef} />
+      {film && out !== "failed" && <button className="btn-ghost" onClick={() => setSolo(true)}>▶ Watch the transmission again</button>}
+      <button className="btn-ghost" onClick={() => setRead(!read)}>{read ? "Hide the briefing" : "Read the briefing"}</button>
+      {read && state.briefing.map((l, i) => <p key={i} className="brief-line">{l}</p>)}
     </Shell>
   );
 }

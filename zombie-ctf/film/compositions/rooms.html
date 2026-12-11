@@ -1,0 +1,33 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; background: #000; }
+    .rm-strip { position: absolute; left: 0; width: 1080px; height: 320px; overflow: hidden; border-bottom: 2px solid #000; }
+    .rm-img { position: absolute; left: 0; top: 0; width: 3200px; height: 1600px; background-size: 3200px 1600px; filter: saturate(0.2) brightness(0.35); }
+    .rm-name { position: absolute; left: 60px; top: 22px; font-family: "League Gothic", sans-serif; font-size: 112px; line-height: 1; color: #d9fff2; letter-spacing: 0.01em; text-shadow: 0 4px 24px rgba(0,0,0,0.8); }
+    .rm-no { position: absolute; right: 60px; top: 40px; font-family: "IBM Plex Mono", monospace; font-weight: 600; font-size: 34px; color: #8fffd9; letter-spacing: 0.12em; }
+    .rm-glow { position: absolute; inset: 0; border: 4px solid #8fffd9; opacity: 0; }
+  </style>
+  <div id="root" data-composition-id="rooms" data-width="1080" data-height="1920">
+    <div class="rm-strip" id="rm-s0" style="top: 0px"><div class="rm-img" id="rm-i0" style="background-image: url('assets/img/room_lab.jpg'); top: -640px"></div><div class="rm-name">DR. MARSH'S LAB</div><div class="rm-no">ROOM 1</div><div class="rm-glow" id="rm-g0"></div></div>
+    <div class="rm-strip" id="rm-s1" style="top: 320px"><div class="rm-img" id="rm-i1" style="background-image: url('assets/img/room_sectorb.jpg'); top: -660px"></div><div class="rm-name">SECTOR B</div><div class="rm-no">ROOM 2</div><div class="rm-glow" id="rm-g1"></div></div>
+    <div class="rm-strip" id="rm-s2" style="top: 640px"><div class="rm-img" id="rm-i2" style="background-image: url('assets/img/room_archives.jpg'); top: -650px"></div><div class="rm-name">THE ARCHIVES</div><div class="rm-no">ROOM 3</div><div class="rm-glow" id="rm-g2"></div></div>
+    <div class="rm-strip" id="rm-s3" style="top: 960px"><div class="rm-img" id="rm-i3" style="background-image: url('assets/img/room_medbay.jpg'); top: -650px"></div><div class="rm-name">MEDBAY</div><div class="rm-no">ROOM 4</div><div class="rm-glow" id="rm-g3"></div></div>
+    <div class="rm-strip" id="rm-s4" style="top: 1280px"><div class="rm-img" id="rm-i4" style="background-image: url('assets/img/room_control.jpg'); top: -660px"></div><div class="rm-name">CONTROL ROOM</div><div class="rm-no">ROOM 5</div><div class="rm-glow" id="rm-g4"></div></div>
+    <div class="rm-strip" id="rm-s5" style="top: 1600px"><div class="rm-img" id="rm-i5" style="background-image: url('assets/img/room_core.jpg'); top: -650px"></div><div class="rm-name">SERVER CORE</div><div class="rm-no">ROOM 6</div><div class="rm-glow" id="rm-g5"></div></div>
+  </div>
+  <script>
+    (function () {
+      // local 0 = 0.3 s before "I hid what's left of ARC-7…"; the rooms light up one by one through "room by room"
+      const tl = gsap.timeline({ paused: true });
+      const X0 = [-900, -1500, -700, -1200, -1000, -1300];
+      for (let i = 0; i < 6; i++) {
+        tl.fromTo(`#rm-s${i}`, { opacity: 0, x: i % 2 ? 160 : -160 }, { opacity: 1, x: 0, duration: 0.5, ease: "expo.out" }, 0.05 * i);
+        tl.fromTo(`#rm-i${i}`, { x: X0[i] }, { x: X0[i] + (i % 2 ? -260 : 260), duration: 7, ease: "none" }, 0);
+        const t = 3.44 + i * 0.3;  // "Room by room" starts at local 3.44
+        tl.to(`#rm-i${i}`, { filter: "saturate(1.05) brightness(1)", duration: 0.25, ease: "power2.out" }, t);
+        tl.fromTo(`#rm-g${i}`, { opacity: 1 }, { opacity: 0, duration: 0.6, ease: "power2.out" }, t);
+      }
+      window.__timelines["rooms"] = tl;
+    })();
+  </script>
+</template>

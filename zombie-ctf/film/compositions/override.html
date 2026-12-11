@@ -1,0 +1,41 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; background: #000; overflow: hidden; color: #ff4b3a; }
+    #ovr-wrap { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    #ovr-k { font-family: "IBM Plex Mono", monospace; font-weight: 500; font-size: 36px; letter-spacing: 0.3em; color: #ff4b3a; }
+    #ovr-t { font-family: "League Gothic", sans-serif; font-size: 300px; line-height: 0.86; text-align: center; color: #ff4b3a; margin: 30px 0 40px; }
+    #ovr-line { width: 720px; height: 4px; background: #ff4b3a; }
+    .ovr-m { font-family: "IBM Plex Mono", monospace; font-weight: 500; font-size: 38px; color: #d9fff2; margin-top: 26px; letter-spacing: 0.06em; }
+    #ovr-flash { position: absolute; inset: 0; background: #ff4b3a; opacity: 0; }
+  </style>
+  <div id="root" data-composition-id="override" data-width="1080" data-height="1920">
+    <div id="ovr-wrap">
+      <div id="ovr-k">SIGNAL INTERRUPTED</div>
+      <div id="ovr-t">PRIORITY<br />OVERRIDE</div>
+      <div id="ovr-line"></div>
+      <div class="ovr-m" id="ovr-m1">CLEARANCE · MARSH, E.</div>
+      <div class="ovr-m" id="ovr-m2">RECOVERED MESSAGE · 1 OF 1</div>
+    </div>
+    <div id="ovr-flash"></div>
+  </div>
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+      const rnd = (s) => { s = Math.sin(s * 91.7) * 43758.5453; return s - Math.floor(s); };
+      tl.fromTo("#ovr-flash", { opacity: 0.9 }, { opacity: 0, duration: 0.35, ease: "power2.out" }, 0);
+      tl.fromTo("#ovr-t", { scale: 1.25, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.22, ease: "power4.out" }, 0);
+      tl.fromTo("#ovr-k", { opacity: 0 }, { opacity: 1, duration: 0.1 }, 0.1);
+      tl.fromTo("#ovr-line", { scaleX: 0 }, { scaleX: 1, duration: 0.5, ease: "expo.out" }, 0.25);
+      tl.fromTo("#ovr-m1", { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.5, ease: "steps(21)" }, 0.55);
+      tl.fromTo("#ovr-m2", { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.5, ease: "steps(26)" }, 1.15);
+      // the title stutters like a failing feed, then everything drops to black
+      for (let f = 0; f < 70; f++) {
+        const t = f / 30;
+        const on = rnd(f) > 0.12;
+        tl.set("#ovr-t", { x: rnd(f + 4) > 0.8 ? (rnd(f + 7) - 0.5) * 40 : 0, opacity: on ? 1 : 0.25 }, 0.25 + t);
+      }
+      tl.to("#ovr-wrap", { opacity: 0, duration: 0.12 }, 2.55);
+      window.__timelines["override"] = tl;
+    })();
+  </script>
+</template>
