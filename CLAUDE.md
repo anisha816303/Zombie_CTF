@@ -75,10 +75,11 @@ puzzles (colour matching etc.) may be replaced with better ones.
 - **Events:** the host creates events (date, name, phone required or optional) in the Events tab; open,
   not-past events show on `/#register`, where people pick their night. Each ticket has an `eventId`.
   **Run tonight** (`setEvent`) starts a fresh game for that event; Check-in lists only its people and other
-  events' tickets can't join. No event selected = **test mode** (any paid ticket joins): "🧪 Start test mode" in Events,
-  and an orange bar on every host tab with **End test mode**, which deletes the test (no-event) tickets, empties the game and
-  goes back to the event that was running (`lastEventId`). Any event can be deleted; one with registrations needs DELETE typed
-  and deletes their tickets too. "Run tonight" never touches registrations.
+  events' tickets can't join. Three states, shown in a bar on every host tab: **nothing running** (phones can't join; they wait and
+  join by themselves once a game opens), **test mode** (no event, any paid ticket joins) and **an event running**. "End test mode"
+  deletes the test (no-event) tickets and empties the game; "End event" empties the game but keeps registrations. Both lead to
+  nothing running. Any event can be deleted; one with registrations needs DELETE typed and deletes their tickets too.
+  "Run tonight" never touches registrations.
 - **No projector needed** (none at the pilot): phones reveal the briefing on the server clock, then a shared
   "Round 1 starts in" countdown; between rounds a break countdown (`breakSeconds`, after the vote result).
   `autoStart` (host: "Phones run the show") makes the game advance by itself; host NEXT / +2 min still work.

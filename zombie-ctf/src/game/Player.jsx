@@ -49,7 +49,7 @@ export default function Player() {
   const [menu, setMenu] = useState(false);
   useSoundtrack(state);
 
-  if (status === "idle" || (status === "error" && !state)) return <Join onJoin={P.login} error={P.error} waiting={P.errorCode === "unpaid"} initial={P.ticket} />;
+  if (status === "idle" || (status === "error" && !state)) return <Join onJoin={P.login} error={P.error} waiting={P.errorCode === "unpaid" || P.errorCode === "closed"} initial={P.ticket} />;
   if (status === "kicked")
     return (
       <Shell>
@@ -120,7 +120,7 @@ function Join({ onJoin, error, waiting, initial }) {
         <input className="ticket-input" value={t} onChange={(e) => setT(e.target.value.toUpperCase())} placeholder="e.g. K7QH2M" autoCapitalize="characters" autoComplete="off" maxLength={9} />
         <button className="btn-primary" type="submit">Enter the station</button>
         {error && <p className="err">{error}</p>}
-        {waiting && <p className="muted small pulse">Waiting for the desk… this opens by itself once you're checked in.</p>}
+        {waiting && <p className="muted small pulse">This opens by itself as soon as you can come in.</p>}
         <p className="muted small">You get your code when you register. It's activated at the check-in desk once you've paid.</p>
       </form>
       <a className="btn-ghost link-btn" href="#tutorial">▶ Training room (no ticket needed)</a>

@@ -61,7 +61,7 @@ export function usePlayer() {
   const live = useRef({ wave: null });
   const ticketRef = useRef(ticket);
   const retryRef = useRef(false);
-  useEffect(() => { retryRef.current = status === "error" && errorCode === "unpaid"; }, [status, errorCode]);
+  useEffect(() => { retryRef.current = status === "error" && (errorCode === "unpaid" || errorCode === "closed"); }, [status, errorCode]);
   useEffect(() => { ticketRef.current = ticket; }, [ticket]);
 
   useEffect(() => {

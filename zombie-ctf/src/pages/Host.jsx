@@ -93,7 +93,7 @@ export default function Host() {
       </nav>
       {toast && <div className="host-toast" onClick={() => setToast(null)}>{toast}</div>}
       <main className="host-main">
-        {!v.eventId && <TestBar v={v} H={H} />}
+        <ModeBar v={v} H={H} goEvents={() => setTab("events")} />
         {tab === "events" && <Events v={v} H={H} />}
         {tab === "checkin" && <CheckIn v={v} H={H} goEvents={() => setTab("events")} />}
         {tab === "game" && <Game v={v} H={H} />}
@@ -121,7 +121,7 @@ function CheckIn({ v, H, goEvents }) {
       </div>
       {cur
         ? <div className="event-chip">Tonight: {cur.label}</div>
-        : <p className="muted small"><button className="link" onClick={goEvents}>Pick tonight's event →</button></p>}
+        : !v.testMode && <p className="muted small"><button className="link" onClick={goEvents}>Pick tonight's event →</button></p>}
       <p className="muted small">{v.registrations.length} registered · {paid} paid{list.length > 80 ? ` · showing 80 of ${list.length}, search to narrow` : ""}</p>
       {shown && (
         <div className="big-ticket" onClick={() => setShown(null)}>
@@ -153,19 +153,34 @@ function CheckIn({ v, H, goEvents }) {
   );
 }
 
-// Test mode (no event): any paid ticket can join. Ending it deletes the test tickets and goes back to the event.
-function TestBar({ v, H }) {
-  const back = v.events.find((e) => e.id === v.lastEventId);
-  const test = v.registrations.length; // in test mode the list is the no-event (test) tickets
-  const end = () => {
-    const msg = `End test mode?\n\nThis empties the game and deletes the ${test} test ticket(s) made in test mode.` +
-      (back ? `\nThen "${back.label}" runs again (its registrations are untouched).` : "\nNo event is running afterwards: pick one in Events.");
-    if (window.confirm(msg)) H({ type: "endTest" });
+// What is running: nothing (nobody can join), test mode (any paid ticket joins) or one event. Always a way out.
+function ModeBar({ v, H, goEvents }) {
+  const cur = v.events.find((e) => e.id === v.eventId);
+  const stop = () => {
+    const msg = cur
+      ? `End "${cur.label}"?\n\nThis empties the game (everyone in it is removed). Registrations are kept: press Run tonight to open it again.`
+      : `End test mode?\n\nThis empties the game and deletes the ${v.registrations.length} test ticket(s). Nothing will be running afterwards.`;
+    if (window.confirm(msg)) H({ type: "stopGame" });
   };
-  return (
-    <div className="test-bar">
+  if (cur) return (
+    <div className="mode-bar live">
+      <span>● <b>RUNNING</b> · {cur.label}</span>
+      <button className="btn-ghost" onClick={stop}>End event</button>
+    </div>
+  );
+  if (v.testMode) return (
+    <div className="mode-bar test">
       <span>🧪 <b>TEST MODE</b> · any paid ticket can join</span>
-      <button className="btn-primary" onClick={end}>End test mode</button>
+      <button className="btn-primary" onClick={stop}>End test mode</button>
+    </div>
+  );
+  return (
+    <div className="mode-bar off">
+      <span>○ <b>NOTHING RUNNING</b> · phones can't join yet</span>
+      <span className="mode-acts">
+        <button className="btn-ghost" onClick={goEvents}>Run an event…</button>
+        <button className="btn-ghost" onClick={() => H({ type: "setEvent", id: null })}>🧪 Start test mode</button>
+      </span>
     </div>
   );
 }
@@ -238,7 +253,7 @@ function Events({ v, H }) {
           </div>
         );
       })}
-      {v.eventId && <p className="small"><button className="btn-ghost" onClick={() => run(null)}>🧪 Start test mode</button></p>}
+      {!v.testMode && <p className="small"><button className="btn-ghost" onClick={() => run(null)}>🧪 Start test mode</button></p>}
 
       {list && (
         <div className="card">

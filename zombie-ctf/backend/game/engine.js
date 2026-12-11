@@ -72,7 +72,7 @@ function freshState(keep = {}) {
     log: [],
     registrationOpen: keep.registrationOpen ?? true,
     eventId: keep.eventId ?? null, // the event this game is running for (only its tickets can join)
-    lastEventId: keep.lastEventId ?? null, // the event to go back to when test mode ends
+    testMode: keep.testMode ?? false, // no event + testMode: any paid ticket joins. No event + no testMode: nothing running
   };
 }
 
@@ -181,34 +181,40 @@ class Engine {
     const regs = Object.values(this.regs).filter((r) => r.eventId === id);
     if (regs.length && !force) return { error: `${regs.length} people registered for this event.` };
     for (const r of regs) { delete this.regs[r.ticket]; await store.deleteRegistration(r.ticket); }
-    if (this.S.lastEventId === id) this.S.lastEventId = null;
     delete this.events[id];
     await store.deleteEvent(id);
-    if (this.S.eventId === id) this.S.eventId = null;
+    if (this.S.eventId === id) { this.S.eventId = null; this.S.testMode = false; this.reset(false); }
     this.changed();
     return { ok: true };
   }
   // Switch the game to another event: a completely fresh game with nobody in it.
   setEvent(id) {
     if (id && !this.events[id]) return { error: "No such event" };
-    if (!id && this.S.eventId) this.S.lastEventId = this.S.eventId; // entering test mode: remember the way back
     this.S.eventId = id || null;
+    this.S.testMode = !id;
     this.reset(false);
     this.log(`Now running: ${id ? this.eventLabel(this.events[id]) : "no event (test mode)"}`, "phase");
     return { ok: true };
   }
-  // End test mode: delete the test tickets (no event), empty the game and go back to the event that was running.
-  async endTest() {
-    if (this.S.eventId) return { error: "Not in test mode" };
-    const test = Object.values(this.regs).filter((r) => !r.eventId);
-    for (const r of test) { delete this.regs[r.ticket]; await store.deleteRegistration(r.ticket); }
-    const back = this.S.lastEventId && this.events[this.S.lastEventId] ? this.S.lastEventId : null;
-    this.S.lastEventId = null;
-    this.S.eventId = back;
+  // Stop whatever is running (an event or test mode): an empty game nobody can join. Test mode's tickets are deleted;
+  // an event's registrations are untouched (Run tonight again to carry on with it).
+  async stopGame() {
+    const wasTest = !this.S.eventId && this.S.testMode;
+    const was = this.S.eventId ? this.eventLabel(this.events[this.S.eventId]) : wasTest ? "test mode" : null;
+    if (!was) return { error: "Nothing is running" };
+    let deleted = 0;
+    if (wasTest) {
+      const test = Object.values(this.regs).filter((r) => !r.eventId);
+      for (const r of test) { delete this.regs[r.ticket]; await store.deleteRegistration(r.ticket); }
+      deleted = test.length;
+    }
+    this.S.eventId = null;
+    this.S.testMode = false;
     this.reset(false);
-    this.log(`Test mode ended (${test.length} test tickets deleted)${back ? `. Now running: ${this.eventLabel(this.events[back])}` : ""}`, "phase");
-    return { ok: true, deleted: test.length, eventId: back };
+    this.log(`Stopped ${was}${wasTest ? ` (${deleted} test tickets deleted)` : ""}. Nothing is running.`, "phase");
+    return { ok: true, deleted };
   }
+  running() { return !!(this.S.eventId || this.S.testMode); }
   eventLabel(e) {
     if (!e) return "unknown event";
     const d = new Date(e.date + "T12:00:00Z").toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
@@ -231,6 +237,7 @@ class Engine {
     if (name.length < 2) return { error: "Please enter your name." };
     let ev;
     if (walkIn) {
+      if (!this.running()) return { error: "Nothing is running. Run an event or start test mode first." };
       eventId = this.S.eventId;
       ev = eventId ? this.events[eventId] : null;
     } else {
@@ -273,6 +280,7 @@ class Engine {
     if (!r) return { error: "unknown", message: "We can't find that ticket code. Check it, or ask at the check-in desk." };
     if (!r.paid) return { error: "unpaid", message: "Your ticket isn't activated yet. Show it at the check-in desk." };
     let p = this.S.players[t];
+    if (!p && !this.running()) return { error: "closed", message: "No game is running right now. Wait for the host to open tonight's game, then try again." };
     if (!p && this.S.eventId && r.eventId !== this.S.eventId) {
       const ev = this.events[r.eventId];
       return { error: "otherEvent", message: ev ? `This ticket is for ${this.eventLabel(ev)}, not tonight's game. Ask at the check-in desk.` : "This ticket isn't for tonight's game. Ask at the check-in desk." };
@@ -387,6 +395,7 @@ class Engine {
   // ── phases ───────────────────────────────────────────────────────────
   start() {
     if (this.S.phase !== "lobby") return { error: "Game already started" };
+    if (!this.running()) return { error: "Nothing is running. Run an event or start test mode first." };
     this.S.phase = "briefing";
     this.S.phaseStartedAt = now();
     // every phone plays the film on the same clock, then counts down to round 1 together
@@ -673,7 +682,7 @@ class Engine {
   }
 
   reset(keepPlayers = true) {
-    const keep = { config: this.S.config, registrationOpen: this.S.registrationOpen, eventId: this.S.eventId, lastEventId: this.S.lastEventId };
+    const keep = { config: this.S.config, registrationOpen: this.S.registrationOpen, eventId: this.S.eventId, testMode: this.S.testMode };
     if (keepPlayers) {
       keep.players = {};
       for (const [id, p] of Object.entries(this.S.players)) keep.players[id] = { id, name: p.name, bot: p.bot, joinedAt: p.joinedAt, status: "human", notices: [] };
@@ -1037,7 +1046,7 @@ class Engine {
       store: store.mode(),
       registrations: this.regsFor(S.eventId),
       eventId: S.eventId,
-      lastEventId: S.lastEventId,
+      testMode: !S.eventId && !!S.testMode,
       events: Object.values(this.events).sort((a, b) => b.date.localeCompare(a.date)).map((e) => {
         const rs = this.regsFor(e.id);
         return { ...e, label: this.eventLabel(e), registered: rs.length, paid: rs.filter((r) => r.paid).length, listed: this.publicEvents().some((x) => x.id === e.id) };
@@ -1099,7 +1108,7 @@ class Engine {
       case "createEvent": return this.saveEvent(msg);
       case "updateEvent": return this.saveEvent(msg, msg.id);
       case "deleteEvent": return this.deleteEvent(msg.id, msg.force === true);
-      case "endTest": return this.endTest();
+      case "stopGame": return this.stopGame();
       case "setEvent": return this.setEvent(msg.id);
       case "eventRegs": return { ok: true, registrations: this.regsFor(msg.id) };
       case "deleteReg": return this.deleteReg(msg.ticket);
