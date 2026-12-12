@@ -124,6 +124,7 @@ function Join({ onJoin, error, waiting, initial }) {
         <p className="muted small">You get your code when you register. It's activated at the check-in desk once you've paid.</p>
       </form>
       <a className="btn-ghost link-btn" href="#tutorial">▶ Training room (no ticket needed)</a>
+      <a className="btn-ghost link-btn" href="#register">Register</a>
     </Shell>
   );
 }

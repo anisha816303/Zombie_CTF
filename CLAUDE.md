@@ -193,6 +193,11 @@ Shots, music, effects and renders are gitignored (regenerable). Render with the 
 encode 720×1280 with loudnorm I=-15 into `public/intro/chrysalis.mp4` (+ poster `chrysalis.jpg`).
 `src/game/IntroFilm.jsx` plays it in sync; the player and screen views get `v.film` during the briefing.
 
+### Reusable A3 poster
+`marketing/poster/`: A3 PDF (exact size and with 3 mm bleed) + PNG. It carries no date, place or price on purpose, so one print run
+serves every event; the QR is `https://deayanevents.pages.dev`, so **keep that address alive**. Art: `scenes/poster.py`
+(Blender, needs `POSTER_FONT`), then `marketing/poster/make_poster.py` grades it, adds vector type + QR and scan-tests the result.
+
 ### Audio clues
 Game logs: `scenes/make_audio_kokoro.py` (run with Pinokio's Kokoro Python, offline, voice `bf_emma`)
 writes clean WAVs, then `scenes/make_audio.ps1` damages them into `public/audio/`. The lab element
